@@ -28,7 +28,7 @@
 		24FAAAFF2345067A00D47D40 /* ReaderConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24FAAAFE2345067A00D47D40 /* ReaderConfiguration.swift */; };
 		259FDFDF2485AF0F0097686C /* EventDisplayingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 259FDFDE2485AF0F0097686C /* EventDisplayingViewController.swift */; };
 		25CB2CF724941F8D0018535C /* StartSetReaderDisplayViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25CB2CF624941F8D0018535C /* StartSetReaderDisplayViewController.swift */; };
-		2E4563E87B89E64B8BD7C592 /* DataRequest+StripeJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E456576084719ED476A4DAB /* DataRequest+StripeJSON.swift */; };
+		2E4563E87B89E64B8BD7C592 /* URLSession+StripeJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E456576084719ED476A4DAB /* URLSession+StripeJSON.swift */; };
 		390B93752BED7B9100557850 /* StartCollectDataViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 390B93742BED7B9100557850 /* StartCollectDataViewController.swift */; };
 		390B93772BED7BCC00557850 /* StartCollectInputsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 390B93762BED7BCC00557850 /* StartCollectInputsViewController.swift */; };
 		390B937B2BED7C1800557850 /* CollectDataViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 390B937A2BED7C1800557850 /* CollectDataViewController.swift */; };
@@ -40,6 +40,7 @@
 		5F83704D2F857BF600C712FA /* StartTapToPayAccountLinkedViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F83704B2F857BF600C712FA /* StartTapToPayAccountLinkedViewController.swift */; };
 		5F83704E2F857BF600C712FA /* TapToPayAccountLinkedViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F83704C2F857BF600C712FA /* TapToPayAccountLinkedViewController.swift */; };
 		6F8BE0922177B403009511E5 /* DiscoveryMethodViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F8BE0912177B403009511E5 /* DiscoveryMethodViewController.swift */; };
+		7B652403610D1C8A4D690D7D /* StripeTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = 698DFD39DA86EA683428870F /* StripeTerminal */; };
 		A40E7CF027F64191005879C7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C16F40A72094F07C009CE87C /* Assets.xcassets */; };
 		A63E8431260D073B006CB90C /* CreateLocationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63E8430260D073B006CB90C /* CreateLocationViewController.swift */; };
 		A63E8435260D0A0D006CB90C /* SelectLocationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63E8434260D0A0D006CB90C /* SelectLocationViewController.swift */; };
@@ -48,7 +49,6 @@
 		B3C24C6C23285BF6003271BD /* ifaddrs.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C24C6B23285BF6003271BD /* ifaddrs.swift */; };
 		B893718CB56E42C690818379 /* ReconnectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36BE2C08B56E42C69081B893 /* ReconnectionView.swift */; };
 		BB0E7276AC7DFD931A4B1AE7 /* Static in Frameworks */ = {isa = PBXBuildFile; productRef = 1ECD55AC8B6BC3020B9BB862 /* Static */; };
-		BEBFEFD3B61AC5B3F8A191DE /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 2201AC19A8454B708697AFFA /* Alamofire */; };
 		C151C7A621605B6200FC206F /* UpdateReaderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C151C7A521605B6200FC206F /* UpdateReaderViewController.swift */; };
 		C152F77C214A18C00078BD07 /* StripeCurrencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = C152F77B214A18C00078BD07 /* StripeCurrencies.swift */; };
 		C16651B721963C51006EFACF /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C16651B621963C51006EFACF /* APIClient.swift */; };
@@ -65,7 +65,6 @@
 		C1DE30D721438E9900A3026F /* UIViewController+UIAlertController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DE30D121438E9800A3026F /* UIViewController+UIAlertController.swift */; };
 		C1DE30D821438E9900A3026F /* UIView+Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DE30D221438E9800A3026F /* UIView+Layout.swift */; };
 		C1F78BDB2144F0830094BE37 /* CustomViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1F78BDA2144F0830094BE37 /* CustomViews.swift */; };
-		EBED240A598FF4F745A1BF31 /* StripeTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = 81440338BC7D816FDD35E703 /* StripeTerminal */; };
 		ECF98A142E0F0DAA003807FA /* StartPrintContentViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF98A132E0F0DAA003807FA /* StartPrintContentViewController.swift */; };
 		ECF98A162E0F0DF7003807FA /* PrintContentViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF98A152E0F0DF7003807FA /* PrintContentViewController.swift */; };
 		F0A100212233445566778899 /* TestReaderUpdateConfigurationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A100112233445566778899 /* TestReaderUpdateConfigurationViewController.swift */; };
@@ -108,7 +107,7 @@
 		24FAAAFE2345067A00D47D40 /* ReaderConfiguration.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReaderConfiguration.swift; sourceTree = "<group>"; };
 		259FDFDE2485AF0F0097686C /* EventDisplayingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDisplayingViewController.swift; sourceTree = "<group>"; };
 		25CB2CF624941F8D0018535C /* StartSetReaderDisplayViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartSetReaderDisplayViewController.swift; sourceTree = "<group>"; };
-		2E456576084719ED476A4DAB /* DataRequest+StripeJSON.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DataRequest+StripeJSON.swift"; sourceTree = "<group>"; };
+		2E456576084719ED476A4DAB /* URLSession+StripeJSON.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "URLSession+StripeJSON.swift"; sourceTree = "<group>"; };
 		36BE2C08B56E42C69081B893 /* ReconnectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconnectionView.swift; sourceTree = "<group>"; };
 		390B93742BED7B9100557850 /* StartCollectDataViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StartCollectDataViewController.swift; sourceTree = "<group>"; };
 		390B93762BED7BCC00557850 /* StartCollectInputsViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StartCollectInputsViewController.swift; sourceTree = "<group>"; };
@@ -157,9 +156,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BEBFEFD3B61AC5B3F8A191DE /* Alamofire in Frameworks */,
 				BB0E7276AC7DFD931A4B1AE7 /* Static in Frameworks */,
-				EBED240A598FF4F745A1BF31 /* StripeTerminal in Frameworks */,
+				7B652403610D1C8A4D690D7D /* StripeTerminal in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -198,7 +196,7 @@
 				028DC8562A9D28B40069E4BE /* Color.swift */,
 				A63E8430260D073B006CB90C /* CreateLocationViewController.swift */,
 				C1F78BDA2144F0830094BE37 /* CustomViews.swift */,
-				2E456576084719ED476A4DAB /* DataRequest+StripeJSON.swift */,
+				2E456576084719ED476A4DAB /* URLSession+StripeJSON.swift */,
 				025BC1E12E60B14700A8C6CE /* DebugPrintUtils.swift */,
 				02DA8E3924532E4900235921 /* DelegateAnnouncer.swift */,
 				022EAD732EB58C1400EC6956 /* DiscoveryFilterType.swift */,
@@ -278,9 +276,8 @@
 			);
 			name = Example;
 			packageProductDependencies = (
-				2201AC19A8454B708697AFFA /* Alamofire */,
 				1ECD55AC8B6BC3020B9BB862 /* Static */,
-				81440338BC7D816FDD35E703 /* StripeTerminal */,
+				698DFD39DA86EA683428870F /* StripeTerminal */,
 			);
 			productName = Example;
 			productReference = C16F409D2094F07B009CE87C /* Example.app */;
@@ -314,9 +311,8 @@
 			);
 			mainGroup = C16F40942094F07B009CE87C;
 			packageReferences = (
-				8D22516DEC0D57DC43B4FBBE /* XCRemoteSwiftPackageReference "Alamofire" */,
 				BEA714C24EFC8CE90388AD26 /* XCRemoteSwiftPackageReference "Static" */,
-				243CBA8164803EFB32ED366F /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */,
+				B55B469A94F10692C66ED6A4 /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */,
 			);
 			productRefGroup = C16F409E2094F07B009CE87C /* Products */;
 			projectDirPath = "";
@@ -401,7 +397,7 @@
 				C16651B721963C51006EFACF /* APIClient.swift in Sources */,
 				025BEC182A8EC8CA00955C73 /* OfflineUIHandler.swift in Sources */,
 				3936853E28860BDE0026A906 /* CaptureMethod+String.swift in Sources */,
-				2E4563E87B89E64B8BD7C592 /* DataRequest+StripeJSON.swift in Sources */,
+				2E4563E87B89E64B8BD7C592 /* URLSession+StripeJSON.swift in Sources */,
 				02EE99D72CC2B5450016B51D /* UIViewController+Presentation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -632,20 +628,12 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		243CBA8164803EFB32ED366F /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */ = {
+		B55B469A94F10692C66ED6A4 /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/stripe/stripe-terminal-ios-spm.git";
 			requirement = {
 				kind = exactVersion;
-				version = 6.0.0;
-			};
-		};
-		8D22516DEC0D57DC43B4FBBE /* XCRemoteSwiftPackageReference "Alamofire" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/Alamofire/Alamofire.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 5.0.0;
+				version = 6.1.0;
 			};
 		};
 		BEA714C24EFC8CE90388AD26 /* XCRemoteSwiftPackageReference "Static" */ = {
@@ -664,14 +652,9 @@
 			package = BEA714C24EFC8CE90388AD26 /* XCRemoteSwiftPackageReference "Static" */;
 			productName = Static;
 		};
-		2201AC19A8454B708697AFFA /* Alamofire */ = {
+		698DFD39DA86EA683428870F /* StripeTerminal */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 8D22516DEC0D57DC43B4FBBE /* XCRemoteSwiftPackageReference "Alamofire" */;
-			productName = Alamofire;
-		};
-		81440338BC7D816FDD35E703 /* StripeTerminal */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 243CBA8164803EFB32ED366F /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */;
+			package = B55B469A94F10692C66ED6A4 /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */;
 			productName = StripeTerminal;
 		};
 /* End XCSwiftPackageProductDependency section */

@@ -7,6 +7,18 @@ Starting with Terminal iOS SDK 6.0.0, we'll only publish new SDK versions—incl
 Versions already published to CocoaPods will keep working, but won't receive any further updates there.
 To get 6.0.0, future releases, or patches to your current version, switch your integration to SPM.
 
+# 6.1.0 2026-11-30
+### New
+* Tap to Pay: Added support for operating [offline](https://docs.stripe.com/terminal/features/operate-offline/overview) with simulated Tap to Pay readers, so you can test offline payment flows without a physical device. Offline mode for Tap to Pay on iPhone is currently in private preview.
+  * To request access to this feature, please contact [Stripe Support](https://support.stripe.com/).
+
+### Updates
+* Tap to Pay: Simulated Tap to Pay readers on iOS Simulator devices now enforce the same iOS 16.7 minimum as physical iPhone devices.
+
+### Fixes
+* Fixed an issue where offline payments collected with simulated smart readers failed to forward to Stripe.
+
+
 # 6.0.0 2026-10-07
 * Built with Xcode 27.0, Swift version 6.4.
 * The framework is built with `-Xfrontend -disable-module-selectors-in-module-interface`, so the public `.swiftinterface` uses the pre-6.3 dot-qualified spelling instead of the SE-0491 `Module::Type` selector syntax Swift 6.3+ emits by default. Minimum requirement for integrators: Xcode 16.0+, Swift 6.0+.

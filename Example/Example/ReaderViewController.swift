@@ -536,8 +536,8 @@ class ReaderViewController: TableViewController, CancelingViewController {
                         cellClass: SubtitleCell.self
                     )
                 )
-            case .tapToPay:
-                fallthrough
+            case .tapToPay, .unknown:
+                break
             @unknown default:
                 break
             }

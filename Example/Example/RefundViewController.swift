@@ -11,14 +11,22 @@ import StripeTerminal
 import UIKit
 
 class RefundViewController: EventDisplayingViewController {
-    private let refundParameters: ProcessRefundParameters
-    private let refundConfig: CollectRefundConfiguration
+    private enum Mode {
+        case process(ProcessRefundParameters, CollectRefundConfiguration)
+        case confirm(ConfirmRefundParameters)
+    }
+
+    private let mode: Mode
 
     init(refundParams: ProcessRefundParameters, refundConfig: CollectRefundConfiguration) {
-        self.refundParameters = refundParams
-        self.refundConfig = refundConfig
+        self.mode = .process(refundParams, refundConfig)
         super.init()
         self.currentCancelLogMethod = .cancelCollectRefundPaymentMethod
+    }
+
+    init(refundParams: ConfirmRefundParameters) {
+        self.mode = .confirm(refundParams)
+        super.init()
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -28,18 +36,23 @@ class RefundViewController: EventDisplayingViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        // This sets the EventDisplayingVC's task which then will cancel the task when requested.
-        task = Task {
-            do {
-                defer {
-                    self.task = nil
-                    self.complete()
-                }
+        switch mode {
+        case .process:
+            // This sets the EventDisplayingVC's task which then will cancel the task when requested.
+            task = Task {
+                do {
+                    defer {
+                        self.task = nil
+                        self.complete()
+                    }
 
-                _ = try await processRefund()
-            } catch {
-                // All error logging is handled in individual methods
+                    _ = try await processRefund()
+                } catch {
+                    // All error logging is handled in individual methods
+                }
             }
+        case .confirm:
+            confirmRefund()
         }
     }
 
@@ -47,10 +60,14 @@ class RefundViewController: EventDisplayingViewController {
         var processEvent = LogEvent(method: .processRefund)
         self.events.append(processEvent)
 
+        guard case .process(let refundParameters, let refundConfig) = mode else {
+            fatalError("processRefund called for a linked refund")
+        }
+
         do {
             let confirmedRefund = try await Terminal.shared.processRefund(
-                self.refundParameters,
-                collectConfig: self.refundConfig
+                refundParameters,
+                collectConfig: refundConfig
             )
 
             self.handleRefundResult(confirmedRefund, event: &processEvent)
@@ -59,6 +76,46 @@ class RefundViewController: EventDisplayingViewController {
             self.handleRefundError(error, event: &processEvent)
             throw error
         }
+    }
+
+    private func confirmRefund() {
+        guard case .confirm(let refundParameters) = mode else {
+            fatalError("confirmRefund called for an in-person refund")
+        }
+
+        var confirmEvent = LogEvent(method: .confirmRefund)
+        self.events.append(confirmEvent)
+
+        Terminal.shared.confirmRefund(refundParameters) { [weak self] refund, error in
+            guard let self else { return }
+
+            defer {
+                self.complete()
+            }
+
+            if let error {
+                self.handleRefundError(error, event: &confirmEvent)
+                self.handleAttachedRefund(error)
+            } else if let refund {
+                self.handleRefundResult(refund, event: &confirmEvent)
+            } else {
+                let error = NSError(
+                    domain: "com.stripe-terminal-ios.example",
+                    code: 1002,
+                    userInfo: [NSLocalizedDescriptionKey: "confirmRefund completed without a Refund or an error."]
+                )
+                self.handleRefundError(error, event: &confirmEvent)
+            }
+        }
+    }
+
+    private func handleAttachedRefund(_ error: ConfirmRefundError) {
+        guard let refund = error.refund else { return }
+
+        var refundEvent = LogEvent(method: .confirmRefund)
+        refundEvent.result = .errored
+        refundEvent.object = .refund(refund)
+        self.events.append(refundEvent)
     }
 
     private func handleRefundError(_ error: Error, event: inout LogEvent) {
@@ -75,17 +132,23 @@ class RefundViewController: EventDisplayingViewController {
     }
 
     private func handleRefundResult(_ refund: Refund, event: inout LogEvent) {
-        if refund.status == .succeeded {
+        event.object = .refund(refund)
+
+        switch refund.status {
+        case .succeeded:
             event.result = .succeeded
-            event.object = .refund(refund)
-            self.events.append(event)
+        case .pending:
+            event.result = .message("Confirm Refund Pending")
+        default:
+            event.result = .errored
+        }
+
+        self.events.append(event)
+
+        if refund.status == .succeeded {
             #if SCP_SHOWS_RECEIPTS
             self.events.append(ReceiptEvent(refund: refund))
             #endif
-        } else {
-            event.result = .errored
-            event.object = .refund(refund)
-            self.events.append(event)
         }
     }
 }

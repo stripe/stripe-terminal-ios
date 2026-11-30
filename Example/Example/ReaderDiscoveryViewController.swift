@@ -257,6 +257,9 @@ class ReaderDiscoveryViewController: TableViewController, CancelableViewControll
                 self.presentLocationRequiredAlert()
                 return nil
             }
+        case .unknown:
+            self.presentUnsupportedReaderAlert(reader)
+            return nil
         @unknown default:
             fatalError()
         }
@@ -532,6 +535,13 @@ class ReaderDiscoveryViewController: TableViewController, CancelableViewControll
         }
     }
 
+    private func presentUnsupportedReaderAlert(_ reader: Reader) {
+        self.presentAlert(
+            title: "Unsupported reader",
+            message: "This version of the SDK doesn't recognize reader \(reader.serialNumber)."
+        )
+    }
+
     private func presentLocationRequiredAlert() {
         self.presentAlert(
             title: "Please select a location",
@@ -623,7 +633,11 @@ class ReaderDiscoveryViewController: TableViewController, CancelableViewControll
                 forReader: reader,
                 discoveryMethod: self.discoveryConfig.discoveryMethod,
                 selection: { [unowned self] in
-                    if readerRequiresLocationToHaveBeenSelected(reader: reader) && self.selectedLocationStub == nil {
+                    if reader.deviceType == .unknown {
+                        self.presentUnsupportedReaderAlert(reader)
+                    } else if readerRequiresLocationToHaveBeenSelected(reader: reader)
+                        && self.selectedLocationStub == nil
+                    {
                         self.presentLocationRequiredAlert()
                     } else {
                         self.connect(to: reader)
@@ -700,6 +714,8 @@ class ReaderDiscoveryViewController: TableViewController, CancelableViewControll
             image = UIImage(named: "s700")
         case .stripeT600, .stripeT600DevKit, .stripeT610, .stripeT610DevKit:
             // Don't have the image for T600 yet, according to tickets desp use this as placeholader first
+            image = UIImage(named: "generic_reader")
+        case .unknown:
             image = UIImage(named: "generic_reader")
         case .tapToPay:
             image = nil
