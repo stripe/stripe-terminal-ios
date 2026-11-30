@@ -21,6 +21,27 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
     private var enableCustomerCancellation = true
     private var interacPresentEnabled = false
     private var captureMethod = CaptureMethod.automaticAsync
+    private var refundAfterPayment = false
+    private let linkedRefundAmountView = TextFieldView(
+        placeholderText: "Full remaining amount",
+        keyboardType: .numberPad
+    )
+    private let linkedRefundMetadataKeyView = TextFieldView(placeholderText: "Metadata key")
+    private let linkedRefundMetadataValueView = TextFieldView(placeholderText: "Metadata value")
+    private let linkedRefundInstructionsEmailView = TextFieldView(
+        placeholderText: "Refund instructions email",
+        keyboardType: .emailAddress
+    )
+    private lazy var linkedRefundMetadataFields: UIStackView = {
+        let stackView = UIStackView(
+            arrangedSubviews: [linkedRefundMetadataKeyView, linkedRefundMetadataValueView]
+        )
+        stackView.axis = .vertical
+        return stackView
+    }()
+    private var linkedRefundReason: String?
+    private var linkedRefundReverseTransfer: Bool?
+    private var linkedRefundApplicationFee: Bool?
     private var requiresManualCapture: Bool {
         requestExtendedAuthorization || requestIncrementalAuthorizationSupport
     }
@@ -74,6 +95,14 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
     private let applicationFeeAmountTextField = TextFieldView(placeholderText: "Application Fee Amount")
 
     private var offlineBehavior: OfflineBehavior = .preferOnline
+
+    private var effectiveOfflineBehavior: OfflineBehavior {
+        refundAfterPayment ? .requireOnline : offlineBehavior
+    }
+
+    private var effectiveSkipCapture: Bool {
+        refundAfterPayment ? false : skipCapture
+    }
 
     private var onReceiptTip: UInt = 0
 
@@ -207,6 +236,18 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
 
         returnUrlTextField.textField.delegate = self
 
+        [
+            linkedRefundAmountView,
+            linkedRefundMetadataKeyView,
+            linkedRefundMetadataValueView,
+            linkedRefundInstructionsEmailView,
+        ].forEach { fieldView in
+            fieldView.textField.autocorrectionType = .no
+            fieldView.textField.autocapitalizationType = .none
+            fieldView.textField.clearButtonMode = .whileEditing
+            fieldView.textField.delegate = self
+        }
+
         amountView.onAmountUpdated = { [unowned self] amountString in
             self.startSection?.header = Section.Extremity.title(amountString)
             self.updateContent()
@@ -287,6 +328,7 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
         do {
             let paymentParamsBuilder = createPaymentParamsBuilder()
             let (collectConfig, confirmConfig) = try createConfigurations()
+            let linkedRefundOptions = refundAfterPayment ? try makeLinkedRefundOptions() : nil
 
             let vc = PaymentViewController(
                 paymentParams: try paymentParamsBuilder.build(),
@@ -298,10 +340,11 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
                 offlineTransactionLimit: Int(offlineTransactionLimitTextField.textField.text ?? "10000") ?? 10000,
                 offlineTotalTransactionLimit: Int(offlineStoredTransactionLimitTextField.textField.text ?? "50000")
                     ?? 50000,
-                offlineBehavior: self.offlineBehavior,
-                skipCapture: self.skipCapture,
+                offlineBehavior: self.effectiveOfflineBehavior,
+                skipCapture: self.effectiveSkipCapture,
                 onReceiptTip: self.onReceiptTip,
-                useProcessPaymentIntent: self.useProcessPaymentIntent
+                useProcessPaymentIntent: self.useProcessPaymentIntent,
+                linkedRefundOptions: linkedRefundOptions
             )
             let navController = LargeTitleNavigationController(rootViewController: vc)
             navController.presentationController?.delegate = self
@@ -649,13 +692,7 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
                         self.updateContent()
                     }
                 ),
-                Row(
-                    text: "Skip Capture (if available)",
-                    accessory: .switchToggle(value: self.skipCapture) { [unowned self] _ in
-                        self.skipCapture.toggle()
-                        self.updateContent()
-                    }
-                ),
+                makeSkipCaptureRow(),
                 Row(
                     text: "Mail Order / Telephone Order",
                     accessory: .switchToggle(
@@ -721,6 +758,24 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
             },
             accessory: .disclosureIndicator,
             cellClass: Value1Cell.self
+        )
+    }
+
+    private func makeSkipCaptureRow() -> Row {
+        if refundAfterPayment {
+            return Row(
+                text: "Skip Capture (if available)",
+                detailText: "false (required)",
+                cellClass: Value1Cell.self
+            )
+        }
+
+        return Row(
+            text: "Skip Capture (if available)",
+            accessory: .switchToggle(value: self.skipCapture) { [unowned self] _ in
+                self.skipCapture.toggle()
+                self.updateContent()
+            }
         )
     }
 
@@ -875,6 +930,19 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
     }
 
     private func makeOfflineBehaviorSection() -> Section {
+        if refundAfterPayment {
+            return Section(
+                header: "OFFLINE BEHAVIOR",
+                rows: [
+                    Row(
+                        text: "Behavior",
+                        detailText: "require online",
+                        cellClass: Value1Cell.self
+                    )
+                ]
+            )
+        }
+
         let rows: [Row] = [
             Row(
                 accessory: .persistentSegmentedControl(
@@ -893,6 +961,168 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
         ]
 
         return Section(header: "OFFLINE BEHAVIOR", rows: rows)
+    }
+
+    #if SCP_LINKED_REFUNDS_TESTING
+    private func makeLinkedRefundSections() -> [Section] {
+        let toggleSection = Section(
+            header: "LINKED REFUND TESTING",
+            rows: [
+                Row(
+                    text: "Refund after payment",
+                    accessory: .switchToggle(value: self.refundAfterPayment) { [unowned self] _ in
+                        self.refundAfterPayment.toggle()
+                        if self.refundAfterPayment {
+                            self.skipCapture = false
+                        }
+                        self.updateContent()
+                    }
+                )
+            ],
+            footer: "Forces online processing, then issues a linked refund."
+        )
+
+        guard refundAfterPayment else {
+            return [toggleSection]
+        }
+
+        return [
+            toggleSection,
+            Section(
+                header: "REFUND AMOUNT",
+                footer: .autoLayoutView(linkedRefundAmountView)
+            ),
+            Section(
+                header: "REFUND REASON",
+                rows: [
+                    Row(
+                        text: "Value",
+                        detailText: linkedRefundReason ?? "default",
+                        selection: { [unowned self] in
+                            self.presentValuePicker(
+                                options: ["default", "duplicate", "fraudulent", "requested_by_customer"]
+                            ) { selectedReason in
+                                self.linkedRefundReason = selectedReason == "default" ? nil : selectedReason
+                                self.updateContent()
+                            }
+                        },
+                        accessory: .disclosureIndicator,
+                        cellClass: Value1Cell.self
+                    )
+                ]
+            ),
+            Section(
+                header: "REFUND METADATA",
+                footer: .autoLayoutView(linkedRefundMetadataFields)
+            ),
+            makeLinkedRefundBooleanSection(
+                title: "REVERSE TRANSFER",
+                value: linkedRefundReverseTransfer,
+                onChange: { [unowned self] in self.linkedRefundReverseTransfer = $0 }
+            ),
+            makeLinkedRefundBooleanSection(
+                title: "REFUND APPLICATION FEE",
+                value: linkedRefundApplicationFee,
+                onChange: { [unowned self] in self.linkedRefundApplicationFee = $0 }
+            ),
+            Section(
+                header: "REFUND INSTRUCTIONS EMAIL",
+                footer: .autoLayoutView(linkedRefundInstructionsEmailView)
+            ),
+        ]
+    }
+
+    private func makeLinkedRefundBooleanSection(
+        title: String,
+        value: Bool?,
+        onChange: @escaping (Bool?) -> Void
+    ) -> Section {
+        let selectedIndex: Int
+        switch value {
+        case nil: selectedIndex = 0
+        case true: selectedIndex = 1
+        case false: selectedIndex = 2
+        }
+
+        return Section(
+            header: Section.Extremity.title(title),
+            rows: [
+                Row(
+                    text: "Value",
+                    accessory: .persistentSegmentedControl(
+                        items: ["default", "true", "false"],
+                        selectedIndex: selectedIndex
+                    ) { [unowned self] newIndex, _ in
+                        switch newIndex {
+                        case 0: onChange(nil)
+                        case 1: onChange(true)
+                        case 2: onChange(false)
+                        default: fatalError("Unknown option selected")
+                        }
+                        self.updateContent()
+                    }
+                )
+            ]
+        )
+    }
+    #endif
+
+    private func makeLinkedRefundOptions() throws -> LinkedRefundOptions {
+        let amountText = trimmedText(from: linkedRefundAmountView)
+        let amount: UInt?
+        if amountText.isEmpty {
+            amount = nil
+        } else if let parsedAmount = UInt(amountText), parsedAmount > 0 {
+            amount = parsedAmount
+        } else {
+            throw linkedRefundValidationError(
+                "Refund amount must be a positive integer in the currency's smallest unit."
+            )
+        }
+
+        let metadataKey = trimmedText(from: linkedRefundMetadataKeyView)
+        let metadataValue = trimmedText(from: linkedRefundMetadataValueView)
+        let metadata: [String: String]?
+        if metadataKey.isEmpty && metadataValue.isEmpty {
+            metadata = nil
+        } else if !metadataKey.isEmpty && !metadataValue.isEmpty {
+            metadata = [metadataKey: metadataValue]
+        } else {
+            throw linkedRefundValidationError(
+                "Enter both a refund metadata key and value, or leave both blank."
+            )
+        }
+
+        let instructionsEmail = trimmedText(from: linkedRefundInstructionsEmailView)
+        return LinkedRefundOptions(
+            amount: amount,
+            reason: linkedRefundReason.map { refundReason(from: $0) },
+            metadata: metadata,
+            reverseTransfer: linkedRefundReverseTransfer,
+            refundApplicationFee: linkedRefundApplicationFee,
+            instructionsEmail: instructionsEmail.isEmpty ? nil : instructionsEmail
+        )
+    }
+
+    private func refundReason(from value: String) -> RefundReason {
+        switch value {
+        case "duplicate": return .duplicate
+        case "fraudulent": return .fraudulent
+        case "requested_by_customer": return .requestedByCustomer
+        default: fatalError("Unknown refund reason")
+        }
+    }
+
+    private func trimmedText(from view: TextFieldView) -> String {
+        view.textField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    private func linkedRefundValidationError(_ message: String) -> NSError {
+        NSError(
+            domain: "com.stripe-terminal-ios.example",
+            code: 1002,
+            userInfo: [NSLocalizedDescriptionKey: message]
+        )
     }
 
     private func makeRequestPartialAuthorizationSection() -> Section {
@@ -1026,7 +1256,7 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
 
     private func updateContent() {
 
-        let sections: [Section?] = [
+        var sections: [Section?] = [
             self.makeAmountSection(),
             self.makeCurrencySection(),
             self.makeTippingSection(),
@@ -1050,8 +1280,13 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
             self.makeOfflineBehaviorSection(),
             self.makeSetupFutureUsageSection(),
             self.makeReturnUrlSection(),
-            self.startSection,
         ]
+
+        #if SCP_LINKED_REFUNDS_TESTING
+        sections.append(contentsOf: self.makeLinkedRefundSections())
+        #endif
+
+        sections.append(self.startSection)
 
         dataSource.sections = sections.compactMap { $0 }
     }

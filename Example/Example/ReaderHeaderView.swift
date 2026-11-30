@@ -112,7 +112,7 @@ class ReaderHeaderView: UIView {
             case .stripeT600, .stripeT600DevKit, .stripeT610, .stripeT610DevKit:
                 // Don't have the image for T600 yet, according to tickets desp use this as placeholader first
                 imageView.image = UIImage(named: "verifone")
-            case .tapToPay:
+            case .tapToPay, .unknown:
                 // TODO:KINGS-39: Add Tap To Pay Image Collateral to SDK.
                 imageView.image = nil
             @unknown default:

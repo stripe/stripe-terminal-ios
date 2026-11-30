@@ -61,6 +61,5 @@ extension ReaderConfiguration: Codable {
     }
 }
 
-extension DeviceType: Codable { /* Nothing needed here */  }
-extension DiscoveryMethod: Codable { /* Nothing needed here */  }
+extension DiscoveryMethod: @retroactive Codable { /* Nothing needed here */  }
 extension DiscoveryFilterType: Codable { /* Nothing needed here */  }

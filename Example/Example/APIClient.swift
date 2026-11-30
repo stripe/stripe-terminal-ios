@@ -6,52 +6,47 @@
 //  Copyright © 2018 Stripe. All rights reserved.
 //
 
-import Alamofire
 import Foundation
 import StripeTerminal
 
-class APIClient: NSObject, ConnectionTokenProvider {
-    // This comes from `AppDelegate.backendUrl`, set URL there
-    var baseURLString: String?
+class APIClient: ConnectionTokenProvider {
+    let baseURL: URL
 
-    private var baseURL: URL {
-        if let urlString = self.baseURLString, let url = URL(string: urlString) {
-            return url
-        } else {
-            fatalError()
+    init(urlString: String) {
+        guard let baseURL = URL(string: urlString) else {
+            fatalError("Invalid URL: \(urlString)")
         }
+        self.baseURL = baseURL
     }
 
     // MARK: ConnectionTokenProvider
     func fetchConnectionToken(_ completion: @escaping ConnectionTokenCompletionBlock) {
         let url = self.baseURL.appendingPathComponent("connection_token")
 
-        AF.request(url, method: .post, parameters: [:])
-            .validate(statusCode: 200..<300)
-            .stripeResponseJSON { (result, afDataResponse) in
-                switch result {
-                case .success(let json):
-                    if let secret = json["secret"] as? String {
-                        completion(secret, nil)
-                    } else {
-                        fallthrough  // fallthrough and report failed to decode
-                    }
-                case .failure where afDataResponse.response?.statusCode == 402:
-                    let description =
-                        afDataResponse.data.flatMap({ String(data: $0, encoding: .utf8) })
-                        ?? "Failed to decode connection token"
-                    let error = NSError(
-                        domain: "example",
-                        code: 1,
-                        userInfo: [
-                            NSLocalizedDescriptionKey: description
-                        ]
+        URLSession.shared.stripeRequest(url: url, method: .post, parameters: nil) { result in
+            switch result {
+            case .success(let response):
+                if let secret = response["secret"] as? String {
+                    completion(secret, nil)
+                } else {
+                    completion(
+                        nil,
+                        NSError(
+                            domain: "example",
+                            code: 1,
+                            userInfo: [NSLocalizedDescriptionKey: "Failed to decode connection token"]
+                        )
                     )
-                    completion(nil, error)
-                case .failure(let error):
-                    completion(nil, error)
+                }
+            case .failure(let error):
+                if error.statusCode == 402 {
+                    let description = error.errorMessage ?? "Failed to decode connection token"
+                    completion(nil, error.nsError(domain: "example", code: 1, description: description))
+                } else {
+                    completion(nil, error.nsError(domain: "example"))
                 }
             }
+        }
     }
 
     // MARK: Endpoints for App
@@ -67,7 +62,7 @@ class APIClient: NSObject, ConnectionTokenProvider {
     ) {
         let url = self.baseURL.appendingPathComponent("create_payment_intent")
 
-        var cardPresent: Parameters = [:]
+        var cardPresent: [String: Any] = [:]
 
         let requestExtendedAuth = params.paymentMethodOptionsParameters.cardPresentParameters
             .requestExtendedAuthorization
@@ -82,50 +77,47 @@ class APIClient: NSObject, ConnectionTokenProvider {
         }
 
         if let installments = params.paymentMethodOptionsParameters.cardPresentParameters.installments {
-            var installmentsParams: Parameters = [:]
+            var installmentsParams: [String: Any] = [:]
             if let enabled = installments.enabled {
                 installmentsParams["enabled"] = enabled.boolValue
             }
             cardPresent["installments"] = installmentsParams
         }
 
-        AF.request(
-            url,
-            method: .post,
-            parameters: [
-                "amount": params.amount,
-                "currency": params.currency,
-                "capture_method": params.captureMethod.toString(),
-                "description": params.statementDescriptor ?? "Example PaymentIntent",
-                "payment_method_types": params.paymentMethodTypes,
-                "payment_method_options": [
-                    "card_present": cardPresent
-                ],
-            ]
-        )
-        .validate(statusCode: 200..<300)
-        .stripeResponseJSON { (result, afDataResponse) in
+        let parameters: [String: Any] = [
+            "amount": params.amount,
+            "currency": params.currency,
+            "capture_method": params.captureMethod.toString(),
+            "description": params.statementDescriptor ?? "Example PaymentIntent",
+            "payment_method_types": params.paymentMethodTypes.map { Terminal.stringFromPaymentMethodType($0) },
+            "payment_method_options": [
+                "card_present": cardPresent
+            ],
+        ]
+
+        URLSession.shared.stripeRequest(url: url, method: .post, parameters: parameters) { result in
             switch result {
-            case .success(let json):
-                if let secret = json["secret"] as? String {
+            case .success(let response):
+                if let secret = response["secret"] as? String {
                     completion(.success(secret))
                     return
                 }
-                fallthrough
-            case .failure where afDataResponse.response?.statusCode == 402:
-                let description =
-                    afDataResponse.data.flatMap({ String(data: $0, encoding: .utf8) })
-                    ?? "Failed to create PaymentIntent"
-                let error = NSError(
-                    domain: "example",
-                    code: 4,
-                    userInfo: [
-                        NSLocalizedDescriptionKey: description
-                    ]
+                completion(
+                    .failure(
+                        NSError(
+                            domain: "example",
+                            code: 4,
+                            userInfo: [NSLocalizedDescriptionKey: "Failed to create PaymentIntent"]
+                        )
+                    )
                 )
-                completion(.failure(error))
             case .failure(let error):
-                completion(.failure(error))
+                if error.statusCode == 402 {
+                    let description = error.errorMessage ?? "Failed to create PaymentIntent"
+                    completion(.failure(error.nsError(domain: "example", code: 4, description: description)))
+                } else {
+                    completion(.failure(error.nsError(domain: "example")))
+                }
             }
         }
     }
@@ -139,60 +131,36 @@ class APIClient: NSObject, ConnectionTokenProvider {
         let url = self.baseURL.appendingPathComponent("capture_payment_intent")
         var params = additionalParams ?? [:]
         params["payment_intent_id"] = paymentIntentId
-        AF.request(
-            url,
-            method: .post,
-            parameters: params
-        )
-        .validate(statusCode: 200..<300)
-        .responseString { response in
-            switch response.result {
+
+        URLSession.shared.stripeRequest(url: url, method: .post, parameters: params, parseJSON: false) { result in
+            switch result {
             case .success:
                 completion(nil)
-            case .failure where response.response?.statusCode == 402:
-                let description =
-                    response.data.flatMap({ String(data: $0, encoding: .utf8) })
-                    ?? "Failed to capture PaymentIntent"
-                let error = NSError(
-                    domain: "example",
-                    code: 2,
-                    userInfo: [
-                        NSLocalizedDescriptionKey: description
-                    ]
-                )
-                completion(error)
             case .failure(let error):
-                completion(error)
+                if error.statusCode == 402 {
+                    completion(error.nsError(domain: "example", code: 2))
+                } else {
+                    completion(error.nsError(domain: "example"))
+                }
             }
         }
     }
 
     func attachPaymentMethod(_ paymentMethodId: String, completion: @escaping ([String: AnyObject]?, Error?) -> Void) {
         let url = self.baseURL.appendingPathComponent("attach_payment_method_to_customer")
-        AF.request(
-            url,
-            method: .post,
-            parameters: ["payment_method_id": paymentMethodId]
-        )
-        .validate(statusCode: 200..<300)
-        .stripeResponseJSON { (result, afDataResponse) in
+
+        URLSession.shared.stripeRequest(url: url, method: .post, parameters: ["payment_method_id": paymentMethodId]) {
+            result in
             switch result {
-            case .success(let json):
-                completion(json, nil)
-            case .failure where afDataResponse.response?.statusCode == 402:
-                let description =
-                    afDataResponse.data.flatMap({ String(data: $0, encoding: .utf8) })
-                    ?? "Failed to decode PaymentMethod & Customer"
-                let error = NSError(
-                    domain: "example",
-                    code: 3,
-                    userInfo: [
-                        NSLocalizedDescriptionKey: description
-                    ]
-                )
-                completion(nil, error)
+            case .success(let response):
+                completion(response.jsonObject, nil)
             case .failure(let error):
-                completion(nil, error)
+                if error.statusCode == 402 {
+                    let description = error.errorMessage ?? "Failed to decode PaymentMethod & Customer"
+                    completion(nil, error.nsError(domain: "example", code: 3, description: description))
+                } else {
+                    completion(nil, error.nsError(domain: "example"))
+                }
             }
         }
     }
@@ -204,35 +172,26 @@ class APIClient: NSObject, ConnectionTokenProvider {
         completion: @escaping ([String: AnyObject]?, Error?) -> Void
     ) {
         let url = self.baseURL.appendingPathComponent("register_reader")
-        AF.request(
-            url,
+
+        URLSession.shared.stripeRequest(
+            url: url,
             method: .post,
             parameters: [
                 "label": label,
                 "registration_code": registrationCode,
                 "location": locationId,
             ]
-        )
-        .validate(statusCode: 200..<300)
-        .stripeResponseJSON { (result, afDataResponse) in
+        ) { result in
             switch result {
-            case .success(let json):
-                completion(json, nil)
-            case .failure where afDataResponse.response?.statusCode == 402:
-                let description =
-                    afDataResponse.data.flatMap({ String(data: $0, encoding: .utf8) })
-                    ?? "Failed to decode registered reader"
-
-                let error = NSError(
-                    domain: "example",
-                    code: 3,
-                    userInfo: [
-                        NSLocalizedDescriptionKey: description
-                    ]
-                )
-                completion(nil, error)
+            case .success(let response):
+                completion(response.jsonObject, nil)
             case .failure(let error):
-                completion(nil, error)
+                if error.statusCode == 402 {
+                    let description = error.errorMessage ?? "Failed to decode registered reader"
+                    completion(nil, error.nsError(domain: "example", code: 3, description: description))
+                } else {
+                    completion(nil, error.nsError(domain: "example"))
+                }
             }
         }
     }
@@ -246,36 +205,33 @@ class APIClient: NSObject, ConnectionTokenProvider {
         completion: @escaping (LocationStub?, Error?) -> Void
     ) {
         let url = self.baseURL.appendingPathComponent("create_location")
-        let parameters: Parameters = [
+        let parameters: [String: Any] = [
             "display_name": displayName,
             "address": address,
         ]
 
-        AF.request(url, method: .post, parameters: parameters)
-            .validate(statusCode: 200..<300)
-            .stripeResponseJSON { (result, _) in
-                switch result {
-                case .success(let json):
-                    if let stripeId = json["id"] as? String,
-                        let displayName = json["display_name"] as? String
-                    {
-                        let location = LocationStub(stripeId: stripeId, displayName: displayName)
-                        completion(location, nil)
-                    } else {
-                        completion(
-                            nil,
-                            NSError(
-                                domain: "example",
-                                code: 3,
-                                userInfo: [
-                                    NSLocalizedDescriptionKey: "Failed to decode created location"
-                                ]
-                            )
+        URLSession.shared.stripeRequest(url: url, method: .post, parameters: parameters) { result in
+            switch result {
+            case .success(let response):
+                if let stripeId = response["id"] as? String,
+                    let displayName = response["display_name"] as? String
+                {
+                    let location = LocationStub(stripeId: stripeId, displayName: displayName)
+                    completion(location, nil)
+                } else {
+                    completion(
+                        nil,
+                        NSError(
+                            domain: "example",
+                            code: 3,
+                            userInfo: [NSLocalizedDescriptionKey: "Failed to decode created location"]
                         )
-                    }
-                case .failure(let error):
-                    completion(nil, error)
+                    )
                 }
+            case .failure(let error):
+                completion(nil, error.nsError(domain: "example"))
             }
+        }
     }
+
 }

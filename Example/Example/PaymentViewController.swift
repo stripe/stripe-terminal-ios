@@ -30,6 +30,15 @@ enum CardBrandDeclineError: Error {
     }
 }
 
+struct LinkedRefundOptions {
+    let amount: UInt?
+    let reason: RefundReason?
+    let metadata: [String: String]?
+    let reverseTransfer: Bool?
+    let refundApplicationFee: Bool?
+    let instructionsEmail: String?
+}
+
 class PaymentViewController: EventDisplayingViewController {
 
     private let paymentParams: PaymentIntentParameters
@@ -42,6 +51,7 @@ class PaymentViewController: EventDisplayingViewController {
     private let skipCapture: Bool
     private let onReceiptTip: UInt
     private let useProcessPaymentIntent: Bool
+    private let linkedRefundOptions: LinkedRefundOptions?
     private var qrModalNavigationController: UINavigationController?
     private var paymentMethodSelectionAlert: UIAlertController?
 
@@ -57,7 +67,8 @@ class PaymentViewController: EventDisplayingViewController {
         offlineBehavior: OfflineBehavior,
         skipCapture: Bool,
         onReceiptTip: UInt,
-        useProcessPaymentIntent: Bool
+        useProcessPaymentIntent: Bool,
+        linkedRefundOptions: LinkedRefundOptions? = nil
     ) {
         self.paymentParams = paymentParams
         self.collectConfig = collectConfig
@@ -68,6 +79,7 @@ class PaymentViewController: EventDisplayingViewController {
         self.skipCapture = skipCapture
         self.onReceiptTip = onReceiptTip
         self.useProcessPaymentIntent = useProcessPaymentIntent
+        self.linkedRefundOptions = linkedRefundOptions
 
         var isOverOfflineTransactionLimit = paymentParams.amount >= offlineTransactionLimit
         if let offlinePaymentTotalByCurrency = Terminal.shared.offlineStatus.sdk.paymentAmountsByCurrency[
@@ -131,9 +143,17 @@ class PaymentViewController: EventDisplayingViewController {
                         finalIntent = try await confirmPaymentIntent(intent: collectedIntent)
                     }
 
+                var paymentWasCaptured = finalIntent.status == .succeeded
+
                 // Handle capture if needed
                 if finalIntent.status == .requiresCapture && !self.skipCapture {
                     try await self.capturePaymentIntent(intent: finalIntent)
+                    paymentWasCaptured = true
+                }
+
+                if let linkedRefundOptions, paymentWasCaptured {
+                    try self.startLinkedRefund(for: finalIntent, options: linkedRefundOptions)
+                    return
                 }
 
                 // success path
@@ -422,6 +442,46 @@ class PaymentViewController: EventDisplayingViewController {
             fatalError("Bad payment intent state identified, this should not happen")
         }
     }
+
+    private func startLinkedRefund(for intent: PaymentIntent, options: LinkedRefundOptions) throws {
+        guard let paymentIntentId = intent.stripeId,
+            let clientSecret = intent.clientSecret,
+            !clientSecret.isEmpty
+        else {
+            throw NSError(
+                domain: "com.stripe-terminal-ios.example",
+                code: 1001,
+                userInfo: [NSLocalizedDescriptionKey: "The captured PaymentIntent is missing its ID or client secret."]
+            )
+        }
+
+        let builder = ConfirmRefundParametersBuilder(
+            paymentIntentId: paymentIntentId,
+            clientSecret: clientSecret
+        )
+        if let amount = options.amount {
+            builder.setAmount(amount)
+        }
+        if let reason = options.reason {
+            builder.setReason(reason)
+        }
+        if let metadata = options.metadata {
+            builder.setMetadata(metadata)
+        }
+        if let reverseTransfer = options.reverseTransfer {
+            builder.setReverseTransfer(reverseTransfer)
+        }
+        if let refundApplicationFee = options.refundApplicationFee {
+            builder.setRefundApplicationFee(refundApplicationFee)
+        }
+        if let instructionsEmail = options.instructionsEmail {
+            builder.setInstructionsEmail(instructionsEmail)
+        }
+
+        let refundParameters = try builder.build()
+        let refundViewController = RefundViewController(refundParams: refundParameters)
+        navigationController?.pushViewController(refundViewController, animated: true)
+    }
 }
 
 // MARK: - Shared Payment Method Selection & QR Code Display
@@ -508,7 +568,7 @@ extension PaymentViewController {
             // Log the QR display request
             var event = LogEvent(method: .didRequestQrCodeDisplay)
             event.object = .object(
-                "Payment Method: \(qrData.paymentMethodType.rawValue), PNG URL: \(qrData.qrCodeImageUrlPng ?? "nil")"
+                "Payment Method: \(qrData.paymentMethodType.rawValue), PNG URL: \(qrData.qrCodeImageUrlPng)"
                     as NSString
             )
             self.events.append(event)

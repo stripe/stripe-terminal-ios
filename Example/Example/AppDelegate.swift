@@ -38,8 +38,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             fatalError("You must provide a backend URL to run this app.")
         }
 
-        let apiClient = APIClient()
-        apiClient.baseURLString = backendUrl
+        let apiClient = APIClient(urlString: backendUrl)
         Terminal.initWithTokenProvider(
             apiClient,
             delegate: TerminalDelegateAnnouncer.shared,
