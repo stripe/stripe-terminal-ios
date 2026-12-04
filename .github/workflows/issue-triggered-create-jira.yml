@@ -102,9 +102,6 @@ jobs:
             echo "Response: $(cat /tmp/response.txt 2>/dev/null)"
 
             if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
-              KEY=$(jq -r '.issueKey // "unknown"' /tmp/response.txt 2>/dev/null || echo unknown)
-              ACTION=$(jq -r '.action // "unknown"' /tmp/response.txt 2>/dev/null || echo unknown)
-              echo "Jira ${ACTION}: https://jira.corp.stripe.com/browse/${KEY}" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
 
