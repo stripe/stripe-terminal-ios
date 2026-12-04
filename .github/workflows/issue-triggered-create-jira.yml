@@ -28,7 +28,6 @@ jobs:
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
           ISSUE_AUTHOR_URL: ${{ github.event.issue.user.html_url }}
-          ISSUE_AUTHOR_ASSOCIATION: ${{ github.event.issue.author_association }}
           ISSUE_URL: ${{ github.event.issue.html_url }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_CREATED_AT: ${{ github.event.issue.created_at }}
@@ -44,7 +43,7 @@ jobs:
           BODY=$(jq -cn \
             --arg repo "$REPO" --arg repoName "$REPO_NAME" \
             --arg title "$ISSUE_TITLE" --arg author "$ISSUE_AUTHOR" \
-            --arg authorUrl "$ISSUE_AUTHOR_URL" --arg authorAssoc "$ISSUE_AUTHOR_ASSOCIATION" \
+            --arg authorUrl "$ISSUE_AUTHOR_URL" \
             --arg url "$ISSUE_URL" --arg number "$ISSUE_NUMBER" \
             --arg createdAt "$ISSUE_CREATED_AT" --arg body "$ISSUE_BODY" \
             --arg sdkLabel "$SDK_LABEL" --arg targetProjectLabel "$TARGET_PROJECT_LABEL" \
