@@ -33,8 +33,8 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_CREATED_AT: ${{ github.event.issue.created_at }}
           ISSUE_BODY: ${{ github.event.issue.body }}
-          SDK_NAME: iOS # use Android / React Native in other repos
-          SDK_LABEL: "sdk:ios" # mirrors the TERMINAL component; use sdk:android / sdk:rn in other repos
+          SDK_NAME: iOS
+          SDK_LABEL: "sdk:ios"
           TARGET_PROJECT_LABEL: project-RUN_TERMINAL_SDK
         run: |
           MAX_ATTEMPTS=4
@@ -63,11 +63,10 @@ jobs:
                 issuetype: "Bug",
                 digest: $digest,
                 summary: (("[GitHub " + $repoName + "#" + $number + "] " + $title) | trunc(250; "...")),
-                # Issue-ID label = exact, searchable Jira<->GitHub link (the digest is stored hashed).
                 labels: [$targetProjectLabel, "terminal-sdk-github-issue", $sdkLabel,
                          ("github-" + $repoName + "-" + $number)],
                 description: ([
-                  "## GitHub issue",
+                  "## GitHub Issue",
                   "",
                   "- **URL:** [" + $url + "](" + $url + ")",
                   "- **SDK:** " + $sdkName,
