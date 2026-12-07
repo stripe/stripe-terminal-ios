@@ -61,9 +61,9 @@ For your app to pass validation when submitting to the App Store, add the follow
 ## Documentation
 
 - [Getting Started](https://stripe.com/docs/terminal/sdk/ios)
-- [5.x API Reference](https://stripe.dev/stripe-terminal-ios/index.html)
+- [6.x API Reference](https://stripe.dev/stripe-terminal-ios/index.html)
+- [5.x API Reference](https://stripe.dev/stripe-terminal-ios/5.8.0/index.html)
 - [4.x API Reference](https://stripe.dev/stripe-terminal-ios/4.7.3/index.html)
 - [3.x API Reference](https://stripe.dev/stripe-terminal-ios/3.9.0/index.html)
 - [2.x API Reference](https://stripe.dev/stripe-terminal-ios/2.23.0/index.html)
 - [Support Lifecycle & Release Status](SUPPORT.md)
-

@@ -22,14 +22,18 @@ payments. You must upgrade to a supported SDK version before the hard
 block date to avoid interruption to your payment processing.
 
 ## Support and Enforcement Schedule
+Dates follow the
+[Terminal SDK versioning and support](https://docs.stripe.com/terminal/references/sdk-versioning)
+schedule.
 
 | Release         | GA Date         | Patch Support Until | Status                            | Hard Block Date |
 |-----------------|-----------------|---------------------|-----------------------------------|-----------------|
 | Versions 1.x.x | October, 2019   | January, 2024       | Deprecated                        | January, 2027   |
 | Versions 2.x.x | June, 2021      | October, 2024       | Deprecated                        | January, 2027   |
 | Versions 3.x.x | September, 2023 | October, 2025       | Deprecated                        | January, 2027   |
-| Versions 4.x.x | October, 2024   | October, 2026       | Maintenance                       | October, 2027   |
-| Versions 5.x.x | October, 2025   | October, 2027       | Active development                | October, 2028   |
+| Versions 4.x.x | October, 2024   | October, 2026       | Deprecated                        | October, 2027   |
+| Versions 5.x.x | October, 2025   | October, 2027       | Maintenance                       | October, 2028   |
+| Versions 6.x.x | October, 2026   | October, 2028       | Active development                | October, 2029   |
 
 V1–V3 entered the Deprecated phase before this policy was formalized. The
 January 2027 hard block date provides additional transition time.
@@ -40,7 +44,8 @@ Stripe will be updated:
 
 - After January 2027: minimum SDK V4.0.0 (V5+ recommended)
 - After October 2027: minimum SDK V5.0.0
-- After October 2028: minimum SDK V6.0.0 (or later)
+- After October 2028: minimum SDK V6.0.0
+- After October 2029: minimum SDK V7.0.0 (or later)
 
 ## Upgrade Resources
 - [Migration guide](https://docs.stripe.com/terminal/references/sdk-migration-guide)

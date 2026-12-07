@@ -40,7 +40,7 @@
 		5F83704D2F857BF600C712FA /* StartTapToPayAccountLinkedViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F83704B2F857BF600C712FA /* StartTapToPayAccountLinkedViewController.swift */; };
 		5F83704E2F857BF600C712FA /* TapToPayAccountLinkedViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F83704C2F857BF600C712FA /* TapToPayAccountLinkedViewController.swift */; };
 		6F8BE0922177B403009511E5 /* DiscoveryMethodViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F8BE0912177B403009511E5 /* DiscoveryMethodViewController.swift */; };
-		7B652403610D1C8A4D690D7D /* StripeTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = 698DFD39DA86EA683428870F /* StripeTerminal */; };
+		8A74ADBFFE7CF5C29F81E695 /* StripeTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = ED79A2BE2C1D9370B29B8AE7 /* StripeTerminal */; };
 		A40E7CF027F64191005879C7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C16F40A72094F07C009CE87C /* Assets.xcassets */; };
 		A63E8431260D073B006CB90C /* CreateLocationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63E8430260D073B006CB90C /* CreateLocationViewController.swift */; };
 		A63E8435260D0A0D006CB90C /* SelectLocationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63E8434260D0A0D006CB90C /* SelectLocationViewController.swift */; };
@@ -157,7 +157,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB0E7276AC7DFD931A4B1AE7 /* Static in Frameworks */,
-				7B652403610D1C8A4D690D7D /* StripeTerminal in Frameworks */,
+				8A74ADBFFE7CF5C29F81E695 /* StripeTerminal in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -277,7 +277,7 @@
 			name = Example;
 			packageProductDependencies = (
 				1ECD55AC8B6BC3020B9BB862 /* Static */,
-				698DFD39DA86EA683428870F /* StripeTerminal */,
+				ED79A2BE2C1D9370B29B8AE7 /* StripeTerminal */,
 			);
 			productName = Example;
 			productReference = C16F409D2094F07B009CE87C /* Example.app */;
@@ -312,7 +312,7 @@
 			mainGroup = C16F40942094F07B009CE87C;
 			packageReferences = (
 				BEA714C24EFC8CE90388AD26 /* XCRemoteSwiftPackageReference "Static" */,
-				B55B469A94F10692C66ED6A4 /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */,
+				814F7E75F239FDAD3F76E148 /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */,
 			);
 			productRefGroup = C16F409E2094F07B009CE87C /* Products */;
 			projectDirPath = "";
@@ -628,12 +628,12 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		B55B469A94F10692C66ED6A4 /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */ = {
+		814F7E75F239FDAD3F76E148 /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/stripe/stripe-terminal-ios-spm.git";
 			requirement = {
 				kind = exactVersion;
-				version = 6.1.0;
+				version = 6.2.0;
 			};
 		};
 		BEA714C24EFC8CE90388AD26 /* XCRemoteSwiftPackageReference "Static" */ = {
@@ -652,9 +652,9 @@
 			package = BEA714C24EFC8CE90388AD26 /* XCRemoteSwiftPackageReference "Static" */;
 			productName = Static;
 		};
-		698DFD39DA86EA683428870F /* StripeTerminal */ = {
+		ED79A2BE2C1D9370B29B8AE7 /* StripeTerminal */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B55B469A94F10692C66ED6A4 /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */;
+			package = 814F7E75F239FDAD3F76E148 /* XCRemoteSwiftPackageReference "stripe-terminal-ios-spm" */;
 			productName = StripeTerminal;
 		};
 /* End XCSwiftPackageProductDependency section */

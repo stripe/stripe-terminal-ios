@@ -10,6 +10,8 @@
 //
 
 #import <Foundation/Foundation.h>
+#import <StripeTerminal/SCPPaymentDetails.h>
+#import <StripeTerminal/SCPPaymentIntentHooks.h>
 #import <StripeTerminal/SCPPaymentIntentParameters.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -190,6 +192,9 @@ NS_SWIFT_NAME(PaymentIntent)
  */
 @property (nonatomic, nullable, readonly) NSDictionary<NSString *, NSString *> *metadata;
 
+/** Hook configuration persisted on this PaymentIntent. */
+@property (nonatomic, nullable, readonly) SCPPaymentIntentHooks *hooks;
+
 /**
  If present, this property tells you what actions you need to take for your customer to continue payment.
  */
@@ -230,6 +235,16 @@ NS_SWIFT_NAME(PaymentIntent)
  Payment-method-specific configuration for this PaymentIntent.
  */
 @property (nonatomic, nullable, readonly) SCPPaymentMethodOptionsParameters *paymentMethodOptions;
+
+/**
+ Payment details for this PaymentIntent.
+
+ @see https://docs.stripe.com/api/payment_intents/object#payment_intent_object-payment_details
+ */
+@property (nonatomic, nullable, readonly) SCPPaymentDetailsParameters *paymentDetails;
+
+/** Response details for this PaymentIntent, including Fleet data. */
+@property (nonatomic, nullable, readonly) SCPPaymentDetails *paymentDetailsResponse;
 
 /**
  The list of payment method types that this PaymentIntent can use.

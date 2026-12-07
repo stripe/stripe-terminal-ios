@@ -50,7 +50,7 @@ NS_ASSUME_NONNULL_BEGIN
 /**
  The current version of this library.
  */
-static NSString *const SCPSDKVersion = @"6.1.0";
+static NSString *const SCPSDKVersion = @"6.2.0";
 
 @class SCPCancelable,
     SCPCreateConfiguration,
@@ -94,6 +94,16 @@ API_AVAILABLE(ios(16.0))
 
 #pragma mark Initializing and accessing the SCPTerminal singleton
 
+// Swift's ClangImporter defines `__swift__` when it reads this header, so Swift callers get the
+// `initFromSwift...` selectors under the same Swift names. This lets the SDK tell whether it is
+// initialized from Swift or Objective-C. Documentation builds define `SCP_DOCUMENTATION_BUILD` so
+// both languages document the `initWithTokenProvider...` selectors and doc tools pair them up.
+#if defined(__swift__) && !defined(SCP_DOCUMENTATION_BUILD)
+#define SCP_INIT_WITH_TOKEN_PROVIDER initFromSwiftWithTokenProvider
+#else
+#define SCP_INIT_WITH_TOKEN_PROVIDER initWithTokenProvider
+#endif
+
 /**
  Initializes the Terminal SDK with the provided token provider and full configuration.
 
@@ -106,10 +116,10 @@ API_AVAILABLE(ios(16.0))
  @param delegate        The primary delegate for Terminal events.
  @param offlineDelegate The offline delegate for offline-related events.
  */
-+ (void)initWithTokenProvider:(id<SCPConnectionTokenProvider>)tokenProvider
-                     delegate:(nullable id<SCPTerminalDelegate>)delegate
-              offlineDelegate:(nullable id<SCPOfflineDelegate>)offlineDelegate
-                     logLevel:(SCPLogLevel)logLevel NS_SWIFT_NAME(initWithTokenProvider(_:delegate:offlineDelegate:logLevel:));
++ (void)SCP_INIT_WITH_TOKEN_PROVIDER:(id<SCPConnectionTokenProvider>)tokenProvider
+                            delegate:(nullable id<SCPTerminalDelegate>)delegate
+                     offlineDelegate:(nullable id<SCPOfflineDelegate>)offlineDelegate
+                            logLevel:(SCPLogLevel)logLevel NS_SWIFT_NAME(initWithTokenProvider(_:delegate:offlineDelegate:logLevel:));
 
 /**
  Initializes the Terminal SDK with the provided token provider and delegate.
@@ -120,8 +130,8 @@ API_AVAILABLE(ios(16.0))
  @param tokenProvider   The token provider for authentication with Stripe Terminal.
  @param delegate        The primary delegate for Terminal events.
  */
-+ (void)initWithTokenProvider:(id<SCPConnectionTokenProvider>)tokenProvider
-                     delegate:(nullable id<SCPTerminalDelegate>)delegate NS_SWIFT_NAME(initWithTokenProvider(_:delegate:));
++ (void)SCP_INIT_WITH_TOKEN_PROVIDER:(id<SCPConnectionTokenProvider>)tokenProvider
+                            delegate:(nullable id<SCPTerminalDelegate>)delegate NS_SWIFT_NAME(initWithTokenProvider(_:delegate:));
 
 /**
  Initializes the Terminal SDK with the provided token provider using default settings.
@@ -130,7 +140,7 @@ API_AVAILABLE(ios(16.0))
 
  @param tokenProvider   The token provider for authentication with Stripe Terminal.
  */
-+ (void)initWithTokenProvider:(id<SCPConnectionTokenProvider>)tokenProvider NS_SWIFT_NAME(initWithTokenProvider(_:));
++ (void)SCP_INIT_WITH_TOKEN_PROVIDER:(id<SCPConnectionTokenProvider>)tokenProvider NS_SWIFT_NAME(initWithTokenProvider(_:));
 
 /**
  Initializes the Terminal SDK with the provided token provider, delegates,
@@ -143,12 +153,14 @@ API_AVAILABLE(ios(16.0))
  @param localeConfig Configures localization of API error
  messages returned through `SCPApiError.message`.
  */
-+ (void)initWithTokenProvider:(id<SCPConnectionTokenProvider>)tokenProvider
-                     delegate:(nullable id<SCPTerminalDelegate>)delegate
-              offlineDelegate:(nullable id<SCPOfflineDelegate>)offlineDelegate
-                     logLevel:(SCPLogLevel)logLevel
-                 localeConfig:(nullable SCPLocaleConfig *)localeConfig
++ (void)SCP_INIT_WITH_TOKEN_PROVIDER:(id<SCPConnectionTokenProvider>)tokenProvider
+                            delegate:(nullable id<SCPTerminalDelegate>)delegate
+                     offlineDelegate:(nullable id<SCPOfflineDelegate>)offlineDelegate
+                            logLevel:(SCPLogLevel)logLevel
+                        localeConfig:(nullable SCPLocaleConfig *)localeConfig
     NS_SWIFT_NAME(initWithTokenProvider(_:delegate:offlineDelegate:logLevel:localeConfig:));
+
+#undef SCP_INIT_WITH_TOKEN_PROVIDER
 
 /**
  Returns true if Terminal has been initialized by calling `initWithTokenProvider:`

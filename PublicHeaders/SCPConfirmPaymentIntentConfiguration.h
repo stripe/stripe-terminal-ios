@@ -60,8 +60,13 @@ NS_SWIFT_NAME(ConfirmPaymentIntentConfigurationBuilder)
 /// Set the returnUrl property for the `ConfirmPaymentIntentConfiguration` object that will be built.
 - (SCPConfirmPaymentIntentConfigurationBuilder *)setReturnUrl:(NSString *)returnUrl;
 
-/// Set the surchargeConfiguration property for the `ConfirmPaymentIntentConfiguration` object that will be built.
-- (SCPConfirmPaymentIntentConfigurationBuilder *)setSurchargeConfiguration:(SCPSurchargeConfiguration *)surchargeConfiguration;
+/// Set the surcharge property for the `ConfirmPaymentIntentConfiguration` object that will be built.
+- (SCPConfirmPaymentIntentConfigurationBuilder *)setSurcharge:(SCPSurchargeConfiguration *)surcharge;
+
+/// Set the surcharge property for the `ConfirmPaymentIntentConfiguration` object that will be built.
+/// @deprecated Use `setSurcharge:`.
+- (SCPConfirmPaymentIntentConfigurationBuilder *)setSurchargeConfiguration:(SCPSurchargeConfiguration *)surchargeConfiguration
+    DEPRECATED_MSG_ATTRIBUTE("Use setSurcharge: instead.");
 
 @end
 

@@ -15,8 +15,8 @@ let package = Package(
   targets: [
     .binaryTarget(
       name: "StripeTerminal",
-      url: "https://github.com/stripe/stripe-terminal-ios/releases/download/6.1.0/StripeTerminal.xcframework.zip",
-      checksum: "abb56a76ef44af37dbe02a016a0c6af65ea83c2527432399f5f92511c440b107"
+      url: "https://github.com/stripe/stripe-terminal-ios/releases/download/6.2.0/StripeTerminal.xcframework.zip",
+      checksum: "4396c7ed70424dbb6328d060df254ee4f96bcf336a963ce973e3a62b3ad8846a"
     )
   ]
 )

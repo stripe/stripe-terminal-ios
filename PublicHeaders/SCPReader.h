@@ -187,10 +187,10 @@ NS_SWIFT_NAME(Reader)
 /**
  The AADE terminal identifier used for Greek e-invoicing.
 
- This is the terminal ID (TID) that must be included in the AADE mark data payload.
- It is constructed as `{deviceType}_{serialNumber}`.
+ This is the terminal ID (TID) that must be included in the provider signature payload.
+ It is constructed as `{deviceType}_{readerId}`.
 
- Returns `nil` if the device type or serial number is not available.
+ Returns `nil` if the device type or reader ID (`stripeId`) is not available.
  */
 @property (nonatomic, nullable, readonly) NSString *aadeTerminalId;
 
