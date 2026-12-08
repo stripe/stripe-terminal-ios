@@ -10,7 +10,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class SCPTip, SCPSurchargeDetails;
+@class SCPTip, SCPSurchargeDetails, SCPLineItemList, SCPAmountDetailsError;
 
 /**
  Contains details about items included in the [PaymentIntent] amount
@@ -23,6 +23,16 @@ NS_SWIFT_NAME(AmountDetails)
 
 /// Details about the surcharge
 @property (nonatomic, nullable, readonly) SCPSurchargeDetails *surcharge;
+
+/**
+ The expanded page of products included in this payment.
+ */
+@property (nonatomic, nullable, readonly) SCPLineItemList *lineItems;
+
+/**
+ Arithmetic validation errors returned when enforcement is disabled.
+ */
+@property (nonatomic, nullable, readonly) SCPAmountDetailsError *error;
 
 /**
  You cannot directly instantiate `SCPAmountDetails`.

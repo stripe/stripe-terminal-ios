@@ -15,7 +15,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class SCPCardDetails, SCPPaymentMethodCardPresentDetails, SCPWechatPayDetails, SCPAffirmDetails, SCPPaynowDetails, SCPPaypayDetails, SCPKlarnaDetails, SCPSwishDetails;
+@class SCPCardDetails, SCPPaymentMethodCardPresentDetails, SCPWechatPayDetails, SCPAffirmDetails, SCPPaynowDetails, SCPPaypayDetails, SCPKlarnaDetails, SCPSwishDetails, SCPAlipayPlusDetails;
 
 /**
  PaymentMethod objects represent your customer's payment instruments.
@@ -88,6 +88,11 @@ NS_SWIFT_NAME(PaymentMethod)
  If this is a Swish PaymentMethod (ie `self.type == SCPPaymentMethodTypeSwish`), this contains additional details.
  */
 @property (nonatomic, nullable, readonly) SCPSwishDetails *swish;
+
+/**
+ If this is an Alipay+ PaymentMethod (ie `self.type == SCPPaymentMethodTypeAlipayPlus`), this contains additional details.
+ */
+@property (nonatomic, nullable, readonly) SCPAlipayPlusDetails *alipayPlus;
 
 /**
  The Customer that this PaymentMethod is attached to, or nil.

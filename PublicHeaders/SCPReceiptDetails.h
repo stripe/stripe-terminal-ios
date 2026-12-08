@@ -13,6 +13,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class SCPCardholderMessage;
+
 /**
  Receipt details associated with a card present transaction.
 
@@ -65,6 +67,36 @@ NS_SWIFT_NAME(ReceiptDetails)
  CVM
  */
 @property (nonatomic, readonly) NSString *cardholderVerificationMethod;
+
+/**
+ A message from the card issuer to show to the cardholder, and where it must be shown.
+ */
+@property (nonatomic, nullable, readonly) SCPCardholderMessage *cardholderMessage;
+
+/**
+ The transaction trace number sent to the network.
+ */
+@property (nonatomic, nullable, readonly) NSString *transactionTraceNumber;
+
+/**
+ The SIRET code or SIRET number allows the geographic identification of any French establishment or business.
+ */
+@property (nonatomic, nullable, readonly) NSString *siretNumber;
+
+/**
+ The bank code to print on the receipt.
+ */
+@property (nonatomic, nullable, readonly) NSString *bankCode;
+
+/**
+ The card acceptor identification code provided to the merchant.
+ */
+@property (nonatomic, nullable, readonly) NSString *acceptorIdentifier;
+
+/**
+ Acceptance system Terminal Application Identifier or Identifiant du système d'acceptation is a standard identifier for the terminal application used to process the transaction.
+ */
+@property (nonatomic, nullable, readonly) NSString *acceptanceSystemTerminalApplicationIdentifier;
 
 /**
  You cannot directly instantiate this class.

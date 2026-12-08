@@ -65,6 +65,11 @@ typedef NS_ENUM(NSUInteger, SCPPaymentMethodType) {
     SCPPaymentMethodTypeSwish,
 
     /**
+     An Alipay+ payment method.
+     */
+    SCPPaymentMethodTypeAlipayPlus,
+
+    /**
      An unknown type.
      */
     SCPPaymentMethodTypeUnknown,

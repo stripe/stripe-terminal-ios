@@ -93,9 +93,17 @@ NS_SWIFT_NAME(SurchargeConfiguration)
 /**
  Configuration for surcharge consent collection.
 
- Defaults to nil.
+ Omitting consent is equivalent to collection disabled with no notice.
  */
-@property (nonatomic, strong, nullable, readonly) SCPSurchargeConsent *surchargeConsent;
+@property (nonatomic, strong, nullable, readonly) SCPSurchargeConsent *consent;
+
+/**
+ Configuration for surcharge consent collection.
+
+ @deprecated Use `consent`.
+ */
+@property (nonatomic, strong, nullable, readonly) SCPSurchargeConsent *surchargeConsent
+    DEPRECATED_MSG_ATTRIBUTE("Use consent instead.");
 
 /**
  Use `SCPSurchargeConfigurationBuilder`.
@@ -118,8 +126,13 @@ NS_SWIFT_NAME(SurchargeConfigurationBuilder)
 /// Set the amount property for the `SurchargeConfiguration` object that will be built.
 - (SCPSurchargeConfigurationBuilder *)setAmount:(NSUInteger)amount;
 
+/// Set the consent property for the `SurchargeConfiguration` object that will be built.
+- (SCPSurchargeConfigurationBuilder *)setConsent:(SCPSurchargeConsent *)consent;
+
 /// Set the surchargeConsent property for the `SurchargeConfiguration` object that will be built.
-- (SCPSurchargeConfigurationBuilder *)setSurchargeConsent:(SCPSurchargeConsent *)surchargeConsent;
+/// @deprecated Use `setConsent:`.
+- (SCPSurchargeConfigurationBuilder *)setSurchargeConsent:(SCPSurchargeConsent *)surchargeConsent
+    DEPRECATED_MSG_ATTRIBUTE("Use setConsent: instead.");
 
 @end
 

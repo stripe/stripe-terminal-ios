@@ -23,6 +23,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class SCPPaypayDetails;
 @class SCPKlarnaDetails;
 @class SCPSwishDetails;
+@class SCPAlipayPlusDetails;
 
 /**
  Details about a PaymentMethod at a specific time. ex: at time of transaction
@@ -97,6 +98,11 @@ NS_SWIFT_NAME(PaymentMethodDetails)
  this contains additional information.
  */
 @property (nonatomic, nullable, readonly) SCPSwishDetails *swish;
+
+/**
+ If this is an Alipay+ payment method, this contains additional information.
+ */
+@property (nonatomic, nullable, readonly) SCPAlipayPlusDetails *alipayPlus;
 
 /**
  You cannot directly instantiate this class.

@@ -12,6 +12,7 @@
 #import <Foundation/Foundation.h>
 
 @class SCPLocalizationResult;
+@class SCPDeclinedLineItems;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -100,6 +101,12 @@ NS_SWIFT_NAME(ApiError)
  required for this field to be populated.
  */
 @property (nonatomic, nullable, readonly) NSString *networkAdviceCode;
+
+/**
+ Details about line items declined by a local Fleet restriction or the card
+ issuer.
+ */
+@property (nonatomic, strong, nullable, readonly) SCPDeclinedLineItems *declinedLineItems;
 
 /**
  Reports the outcome of localizing `message`.

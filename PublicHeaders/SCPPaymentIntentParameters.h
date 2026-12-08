@@ -10,6 +10,9 @@
 //
 
 #import <Foundation/Foundation.h>
+#import <StripeTerminal/SCPAmountDetailsParameters.h>
+#import <StripeTerminal/SCPPaymentDetailsParameters.h>
+#import <StripeTerminal/SCPPaymentIntentHooksParameters.h>
 #import <StripeTerminal/SCPPaymentMethodOptionsParameters.h>
 #import <StripeTerminal/SCPPaymentMethodType.h>
 
@@ -179,6 +182,24 @@ NS_SWIFT_NAME(PaymentIntentParameters)
 @property (nonatomic, readonly) SCPPaymentMethodOptionsParameters *paymentMethodOptionsParameters;
 
 /**
+ Industry-specific information about the amount.
+ */
+@property (nonatomic, nullable, readonly) SCPAmountDetailsParameters *amountDetailsParameters;
+
+/**
+ Payment details for this PaymentIntent.
+
+ @see https://docs.stripe.com/api/payment_intents/create#create_payment_intent-payment_details
+ */
+@property (nonatomic, nullable, readonly) SCPPaymentDetailsParameters *paymentDetails;
+
+/**
+ Hook configuration for this PaymentIntent.
+ Defaults to nil, which leaves hook configuration unspecified.
+ */
+@property (nonatomic, nullable, readonly) SCPPaymentIntentHooksParameters *hooks;
+
+/**
  Use `SCPPaymentIntentParametersBuilder`
  */
 - (instancetype)init NS_UNAVAILABLE;
@@ -254,6 +275,22 @@ NS_SWIFT_NAME(PaymentIntentParametersBuilder)
 
 /// @see `SCPPaymentIntentParameters.paymentMethodOptionsParameters`
 - (SCPPaymentIntentParametersBuilder *)setPaymentMethodOptionsParameters:(SCPPaymentMethodOptionsParameters *)paymentMethodOptionsParameters;
+
+/**
+ Sets industry-specific information about the amount.
+
+ @see `SCPPaymentIntentParameters.amountDetailsParameters`
+ */
+- (SCPPaymentIntentParametersBuilder *)setAmountDetailsParameters:(nullable SCPAmountDetailsParameters *)amountDetailsParameters;
+
+/**
+ Sets hook configuration for this PaymentIntent.
+ Pass nil to leave hook configuration unspecified.
+ */
+- (SCPPaymentIntentParametersBuilder *)setHooks:(nullable SCPPaymentIntentHooksParameters *)hooks;
+
+/// @see `SCPPaymentIntentParameters.paymentDetails`
+- (SCPPaymentIntentParametersBuilder *)setPaymentDetails:(nullable SCPPaymentDetailsParameters *)paymentDetails;
 
 /**
  Use `initWithAmount:currency:`

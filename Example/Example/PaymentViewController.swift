@@ -39,9 +39,14 @@ struct LinkedRefundOptions {
     let instructionsEmail: String?
 }
 
+enum PaymentIntentSource {
+    case create(PaymentIntentParameters)
+    case retrieve(clientSecret: String)
+}
+
 class PaymentViewController: EventDisplayingViewController {
 
-    private let paymentParams: PaymentIntentParameters
+    private let paymentIntentSource: PaymentIntentSource
     private let collectConfig: CollectPaymentIntentConfiguration
     private let confirmConfig: ConfirmPaymentIntentConfiguration
     private let declineCardBrand: String?
@@ -56,7 +61,7 @@ class PaymentViewController: EventDisplayingViewController {
     private var paymentMethodSelectionAlert: UIAlertController?
 
     init(
-        paymentParams: PaymentIntentParameters,
+        paymentIntentSource: PaymentIntentSource,
         collectConfig: CollectPaymentIntentConfiguration,
         confirmConfig: ConfirmPaymentIntentConfiguration,
         declineCardBrand: String?,
@@ -70,7 +75,7 @@ class PaymentViewController: EventDisplayingViewController {
         useProcessPaymentIntent: Bool,
         linkedRefundOptions: LinkedRefundOptions? = nil
     ) {
-        self.paymentParams = paymentParams
+        self.paymentIntentSource = paymentIntentSource
         self.collectConfig = collectConfig
         self.confirmConfig = confirmConfig
         self.declineCardBrand = declineCardBrand
@@ -80,6 +85,10 @@ class PaymentViewController: EventDisplayingViewController {
         self.onReceiptTip = onReceiptTip
         self.useProcessPaymentIntent = useProcessPaymentIntent
         self.linkedRefundOptions = linkedRefundOptions
+
+        super.init()
+
+        guard case .create(let paymentParams) = paymentIntentSource else { return }
 
         var isOverOfflineTransactionLimit = paymentParams.amount >= offlineTransactionLimit
         if let offlinePaymentTotalByCurrency = Terminal.shared.offlineStatus.sdk.paymentAmountsByCurrency[
@@ -102,7 +111,6 @@ class PaymentViewController: EventDisplayingViewController {
         } catch {
             fatalError("Invalid create configuration: \(error.localizedDescription)")
         }
-        super.init()
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -114,13 +122,19 @@ class PaymentViewController: EventDisplayingViewController {
         self.addKeyboardDisplayObservers()
 
         Task {
-            // No need to catch, as the createPI function will log the error if it fails. It only rethrows
+            // Creation and retrieval log errors before rethrowing
             // to allow us to bail out if needed.
             do {
-                let intent = try await createPaymentIntent(self.paymentParams)
+                let intent: PaymentIntent
+                switch paymentIntentSource {
+                case .create(let parameters):
+                    intent = try await createPaymentIntent(parameters)
+                case .retrieve(let clientSecret):
+                    intent = try await retrievePaymentIntent(clientSecret: clientSecret)
+                }
                 startPaymentFlow(intent)
             } catch {
-                // create failed, nothing else to do. we're complete.
+                // Creating or retrieving the intent failed.
                 self.complete()
             }
         }
@@ -203,6 +217,24 @@ class PaymentViewController: EventDisplayingViewController {
             createEvent.result = .errored
             createEvent.object = .error(error as NSError)
             self.events.append(createEvent)
+            throw error
+        }
+    }
+
+    private func retrievePaymentIntent(clientSecret: String) async throws -> PaymentIntent {
+        var retrieveEvent = LogEvent(method: .retrievePaymentIntent)
+        self.events.append(retrieveEvent)
+
+        do {
+            let intent = try await Terminal.shared.retrievePaymentIntent(clientSecret: clientSecret)
+            retrieveEvent.result = .succeeded
+            retrieveEvent.object = .paymentIntent(intent)
+            self.events.append(retrieveEvent)
+            return intent
+        } catch {
+            retrieveEvent.result = .errored
+            retrieveEvent.object = .error(error as NSError)
+            self.events.append(retrieveEvent)
             throw error
         }
     }
@@ -332,7 +364,15 @@ class PaymentViewController: EventDisplayingViewController {
         if let error = error as? ConfirmPaymentIntentError,
             let paymentIntent = error.paymentIntent
         {
-            self.events.append(ReceiptEvent(paymentIntent: paymentIntent))
+            // A declined intent only has the charge's ID, and the SDK doesn't return failed charges, so
+            // fetch it from the API for the receipt.
+            var declinedChargeJSON: [String: Any]?
+            if paymentIntent.latestCharge == nil,
+                let chargeId = paymentIntent.latestChargeId
+            {
+                declinedChargeJSON = await AppDelegate.apiClient?.retrieveCharge(chargeId)
+            }
+            self.events.append(ReceiptEvent(paymentIntent: paymentIntent, chargeJSON: declinedChargeJSON))
         }
         #endif
 

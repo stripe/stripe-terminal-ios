@@ -12,6 +12,8 @@ import UIKit
 
 class StartPaymentViewController: TableViewController, CancelingViewController {
 
+    private var useExistingPaymentIntent = false
+    private let paymentIntentClientSecretView = TextFieldView(placeholderText: "pi_…_secret_…")
     private let amountView = AmountInputView()
     private let currencyView = CurrencyInputView()
     private var startSection: Section?
@@ -20,6 +22,12 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
     private var collectSurchargeConsent = false
     private var enableCustomerCancellation = true
     private var interacPresentEnabled = false
+    private var includeLineItems = false
+    #if SCP_INTERNAL_TEST_APP
+    private var includeFleetAndEvChargingSampleData = false
+    private var lineItemConfiguration: [EditableLineItem]?
+    #endif
+    private var enforceArithmeticValidation: Bool?
     private var captureMethod = CaptureMethod.automaticAsync
     private var refundAfterPayment = false
     private let linkedRefundAmountView = TextFieldView(
@@ -53,6 +61,7 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
     private var requestedPriority: String?
     private var requestExtendedAuthorization = false
     private var requestInstallments = false
+    private var frMealVoucherEnabled = false
     private var requestIncrementalAuthorizationSupport = false
     private var requestPartialAuthorization: String?
     private var requestMulticapture: String?
@@ -73,6 +82,7 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
         .paypay,
         .klarna,
         .swish,
+        .alipayPlus,
     ]
     private var selectedPaymentMethodTypes: [PaymentMethodType] = [.cardPresent]
     private var allowRedisplay: AllowRedisplay = AllowRedisplay.always
@@ -216,6 +226,11 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
 
         title = "Collect card payment"
 
+        paymentIntentClientSecretView.textField.autocorrectionType = .no
+        paymentIntentClientSecretView.textField.autocapitalizationType = .none
+        paymentIntentClientSecretView.textField.clearButtonMode = .whileEditing
+        paymentIntentClientSecretView.textField.delegate = self
+
         connectedAccountTextField.textField.autocorrectionType = .no
         connectedAccountTextField.textField.autocapitalizationType = .none
         connectedAccountTextField.textField.delegate = self
@@ -326,12 +341,27 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
     @objc
     internal func startPayment() {
         do {
-            let paymentParamsBuilder = createPaymentParamsBuilder()
+            let paymentIntentSource: PaymentIntentSource
+            if useExistingPaymentIntent {
+                let clientSecret =
+                    paymentIntentClientSecretView.textField.text?
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                guard clientSecret.hasPrefix("pi_"), clientSecret.contains("_secret_") else {
+                    self.presentAlert(
+                        title: "Invalid PaymentIntent",
+                        message: "Enter a PaymentIntent client secret (pi_…_secret_…), rather than its ID."
+                    )
+                    return
+                }
+                paymentIntentSource = .retrieve(clientSecret: clientSecret)
+            } else {
+                paymentIntentSource = .create(try createPaymentParamsBuilder().build())
+            }
             let (collectConfig, confirmConfig) = try createConfigurations()
             let linkedRefundOptions = refundAfterPayment ? try makeLinkedRefundOptions() : nil
 
             let vc = PaymentViewController(
-                paymentParams: try paymentParamsBuilder.build(),
+                paymentIntentSource: paymentIntentSource,
                 collectConfig: collectConfig,
                 confirmConfig: confirmConfig,
                 declineCardBrand: declineCardBrand,
@@ -355,7 +385,7 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
         }
     }
 
-    private func createPaymentParamsBuilder() -> PaymentIntentParametersBuilder {
+    private func createPaymentParamsBuilder() throws -> PaymentIntentParametersBuilder {
         let onReceiptTipRequested = (UInt(postAuthTipAmountTextField.textField.text ?? "0") ?? 0) > 0
         let effectiveCaptureMethod = onReceiptTipRequested ? CaptureMethod.manual : self.effectiveCaptureMethod
 
@@ -369,6 +399,10 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
         .setPaymentMethodOptionsParameters(makePaymentMethodOptionsParameters())
         .setMetadata([PaymentIntent.offlineIdMetadataKey: UUID().uuidString])
 
+        if includeLineItems {
+            paymentParamsBuilder.setAmountDetailsParameters(try makeSampleAmountDetails())
+        }
+
         // Set up destination payment
         if !connectedAccountId.isEmpty {
             paymentParamsBuilder.setTransferDataDestination(connectedAccountId)
@@ -379,8 +413,60 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
             paymentParamsBuilder.setApplicationFeeAmount(applicationFeeAmount)
         }
 
+        if frMealVoucherEnabled {
+            paymentParamsBuilder.setPaymentDetails(makePaymentDetailsParameters())
+        }
+
         return paymentParamsBuilder
     }
+
+    private func makeSampleAmountDetails() throws -> AmountDetailsParameters {
+        #if SCP_INTERNAL_TEST_APP
+        let editableLineItems =
+            lineItemConfiguration
+            ?? EditableLineItem.samples(
+                amount: amountView.amount,
+                includeFleetAndEvChargingData: includeFleetAndEvChargingSampleData
+            )
+        let items = try editableLineItems.map { try $0.makeParameters() }
+        #else
+        let options = try LineItemPaymentMethodOptionsParametersBuilder()
+            .setCardParameters(LineItemCardParametersBuilder().setCommodityCode("300").build())
+            .setCardPresentParameters(LineItemCardPresentParametersBuilder().setCommodityCode("300").build())
+            .build()
+        let firstItemAmount = amountView.amount / 2
+        let itemAmounts = [firstItemAmount, amountView.amount - firstItemAmount]
+        let items = try itemAmounts.enumerated().map { index, unitCost in
+            try LineItemParametersBuilder(productName: "Sample item \(index + 1)", unitCost: unitCost, quantity: 1)
+                .setProductCode("SAMPLE\(index + 1)")
+                .setUnitOfMeasure("each")
+                .setTotalTaxAmount(0)
+                .setPaymentMethodOptionsParameters(options)
+                .build()
+        }
+        #endif
+        let builder = AmountDetailsParametersBuilder().addLineItems(items)
+        if let enforceArithmeticValidation {
+            builder.setEnforceArithmeticValidation(enforceArithmeticValidation)
+        }
+        return try builder.build()
+    }
+
+    #if SCP_INTERNAL_TEST_APP
+    private func editLineItemData() {
+        let lineItems =
+            lineItemConfiguration
+            ?? EditableLineItem.samples(
+                amount: amountView.amount,
+                includeFleetAndEvChargingData: includeFleetAndEvChargingSampleData
+            )
+        let editor = LineItemEditorViewController(lineItems: lineItems) { [weak self] updatedLineItems in
+            self?.lineItemConfiguration = updatedLineItems
+            self?.updateContent()
+        }
+        navigationController?.pushViewController(editor, animated: true)
+    }
+    #endif
 
     private func createConfigurations() throws -> (CollectPaymentIntentConfiguration, ConfirmPaymentIntentConfiguration)
     {
@@ -416,47 +502,40 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
 
     private func createConfirmConfigBuilder() -> ConfirmPaymentIntentConfigurationBuilder {
         let confirmConfigBuilder = ConfirmPaymentIntentConfigurationBuilder()
-        let surchargeConfigurationBuilder = createSurchargeConfigurationBuilder()
 
         if let returnUrl = returnUrlTextField.textField.text {
             confirmConfigBuilder.setReturnUrl(returnUrl)
         }
 
-        do {
-            confirmConfigBuilder.setSurchargeConfiguration(try surchargeConfigurationBuilder.build())
-        } catch {
-            // Validation error generating the config.
-            self.presentAlert(error: error)
+        if let parsedAmount = parsedSurchargeAmount(), parsedAmount > 0 {
+            let surchargeConfigurationBuilder = SurchargeConfigurationBuilder()
+            surchargeConfigurationBuilder.setAmount(parsedAmount)
+
+            let surchargeConsentBuilder = SurchargeConsentBuilder()
+                .setCollection(collectSurchargeConsent ? .enabled : .disabled)
+            if let surchargeConsentNoticeText = surchargeConsentTextField.textField.text,
+                !surchargeConsentNoticeText.isEmpty
+            {
+                surchargeConsentBuilder.setNotice(surchargeConsentNoticeText)
+            }
+
+            do {
+                surchargeConfigurationBuilder.setConsent(try surchargeConsentBuilder.build())
+                confirmConfigBuilder.setSurcharge(try surchargeConfigurationBuilder.build())
+            } catch {
+                // Validation error generating the config.
+                self.presentAlert(error: error)
+            }
         }
 
         return confirmConfigBuilder
     }
 
-    private func createSurchargeConfigurationBuilder() -> SurchargeConfigurationBuilder {
-        let surchargeConfigurationBuilder = SurchargeConfigurationBuilder()
-
-        if let amountSurcharge = amountSurchargeTextField.textField.text {
-            if let parsedAmount = UInt(amountSurcharge, radix: 10) {
-                surchargeConfigurationBuilder.setAmount(parsedAmount)
-            }
+    private func parsedSurchargeAmount() -> UInt? {
+        guard let amountSurcharge = amountSurchargeTextField.textField.text else {
+            return nil
         }
-
-        let surchargeConsentBuilder = SurchargeConsentBuilder()
-            .setCollection(collectSurchargeConsent ? .enabled : .disabled)
-        if let surchargeConsentNoticeText = surchargeConsentTextField.textField.text,
-            !surchargeConsentNoticeText.isEmpty
-        {
-            surchargeConsentBuilder.setNotice(surchargeConsentNoticeText)
-        }
-
-        do {
-            surchargeConfigurationBuilder.setSurchargeConsent(try surchargeConsentBuilder.build())
-        } catch {
-            // Validation error generating the config.
-            self.presentAlert(error: error)
-        }
-
-        return surchargeConfigurationBuilder
+        return UInt(amountSurcharge, radix: 10)
     }
 
     private func configureMotoSettings(for collectConfigBuilder: CollectPaymentIntentConfigurationBuilder) throws {
@@ -481,9 +560,7 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
             )
         }
         try configureMotoSettings(for: collectConfigBuilder)
-        if let onReceiptAmount = UInt(postAuthTipAmountTextField.textField.text ?? "0") {
-            onReceiptTip = onReceiptAmount
-        }
+        onReceiptTip = useExistingPaymentIntent ? 0 : (UInt(postAuthTipAmountTextField.textField.text ?? "0") ?? 0)
     }
 
     private func makePaymentMethodOptionsParameters() -> PaymentMethodOptionsParameters {
@@ -533,6 +610,16 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
         }
     }
 
+    private func makePaymentDetailsParameters() -> PaymentDetailsParameters {
+        do {
+            let frMealVoucher = try FrMealVoucherParametersBuilder().setEnabled(.ifPaymentMethodIsEligible).build()
+            let benefit = try BenefitParametersBuilder().setFrMealVoucher(frMealVoucher).build()
+            return try PaymentDetailsParametersBuilder().setBenefit(benefit).build()
+        } catch {
+            fatalError("Error building PaymentDetailsParameters: \(error.localizedDescription)")
+        }
+    }
+
     private func makeAmountSection() -> Section {
         Section(
             header: "AMOUNT",
@@ -550,7 +637,10 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
     }
 
     private func makeTippingSection() -> Section {
-        Section(
+        // Existing PaymentIntents may use automatic capture, so a post-auth tip cannot be guaranteed.
+        postAuthTipAmountTextField.isHidden = useExistingPaymentIntent
+
+        return Section(
             header: "TIPPING",
             rows: [
                 Row(
@@ -642,94 +732,172 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
 
         let paymentMethodSection = Section(
             header: Section.Extremity.title("Payment Method Options"),
-            rows: [
-                makeCaptureMethodRow(),
+            rows: makeCreatePaymentIntentRows()
+                + [
+                    makeSkipCaptureRow(),
+                    Row(
+                        text: "Mail Order / Telephone Order",
+                        accessory: .switchToggle(
+                            value: self.moto,
+                            { [unowned self] _ in
+                                if self.moto && self.skipCvc {
+                                    self.skipCvc.toggle()  // turn skip CVC off it moto is turned off
+                                }
+                                self.moto.toggle()
+                                self.selectedPaymentMethodTypes.append(.card)
+                                self.updateContent()
+                            }
+                        )
+                    ),
+                    self.moto
+                        ? Row(
+                            text: "Skip CVV for MO/TO",
+                            accessory: .switchToggle(
+                                value: self.skipCvc,
+                                { [unowned self] _ in
+                                    self.skipCvc.toggle()
+                                    self.updateContent()
+                                }
+                            )
+                        ) : nil,
+                    Row(
+                        text: "Use processPaymentIntent",
+                        accessory: .switchToggle(value: self.useProcessPaymentIntent) { [unowned self] _ in
+                            self.useProcessPaymentIntent.toggle()
+                            self.updateContent()
+                        }
+                    ),
+                ].compactMap { $0 },  // removes skip CVV for MO/TO if moto isn't selected
+            footer: shouldShowTestCardPickerView ? Section.Extremity.autoLayoutView(TestCardPickerView()) : nil
+        )
+
+        return paymentMethodSection
+    }
+
+    private func makeLineItemsSection() -> Section {
+        var rows = [
+            Row(
+                text: "Include sample line items",
+                accessory: .switchToggle(value: includeLineItems) { [unowned self] _ in
+                    self.includeLineItems.toggle()
+                    self.updateContent()
+                }
+            )
+        ]
+        if includeLineItems {
+            #if SCP_INTERNAL_TEST_APP
+            rows.append(
                 Row(
-                    text: "Enable Manual Preferred",
-                    accessory: .switchToggle(value: self.manualPreferredEnabled) { [unowned self] _ in
-                        self.manualPreferredEnabled.toggle()
+                    text: "Include sample Fleet and EV charging data",
+                    accessory: .switchToggle(value: includeFleetAndEvChargingSampleData) { [unowned self] _ in
+                        self.includeFleetAndEvChargingSampleData.toggle()
+                        self.lineItemConfiguration = nil
                         self.updateContent()
                     }
-                ),
+                )
+            )
+            rows.append(
                 Row(
-                    text: "Requested Routing Priority",
-                    detailText: requestedPriority ?? "None",
+                    text: "Edit line item data",
+                    detailText: "Product, Fleet, and EV fields",
                     selection: { [unowned self] in
-                        self.presentValuePicker(options: ["Domestic", "International", "None"]) { picked in
-                            self.requestedPriority = (picked == "None") ? nil : picked
+                        self.editLineItemData()
+                    },
+                    accessory: .disclosureIndicator,
+                    cellClass: Value1Cell.self
+                )
+            )
+            #endif
+            rows.append(
+                Row(
+                    text: "Enforce arithmetic validation",
+                    detailText: enforceArithmeticValidation.map { String($0) } ?? "Default",
+                    selection: { [unowned self] in
+                        self.presentValuePicker(options: ["Default", "true", "false"]) { picked in
+                            guard let picked else { return }
+                            self.enforceArithmeticValidation = Bool(picked)
                             self.updateContent()
                         }
                     },
                     accessory: .disclosureIndicator,
                     cellClass: Value1Cell.self
-                ),
-                Row(
-                    text: "Request Extended Authorization",
-                    accessory: .switchToggle(value: self.requestExtendedAuthorization) { [unowned self] _ in
-                        let wasManualCaptureRequired = self.requiresManualCapture
-                        self.requestExtendedAuthorization.toggle()
-                        if !wasManualCaptureRequired && self.requiresManualCapture {
-                            self.showManualCaptureToast()
-                        }
-                        self.updateContent()
-                    }
-                ),
-                Row(
-                    text: "Enable Installments",
-                    accessory: .switchToggle(value: self.requestInstallments) { [unowned self] _ in
-                        self.requestInstallments.toggle()
-                        self.updateContent()
-                    }
-                ),
-                Row(
-                    text: "Request Incremental Authorization Support",
-                    accessory: .switchToggle(value: self.requestIncrementalAuthorizationSupport) { [unowned self] _ in
-                        let wasManualCaptureRequired = self.requiresManualCapture
-                        self.requestIncrementalAuthorizationSupport.toggle()
-                        if !wasManualCaptureRequired && self.requiresManualCapture {
-                            self.showManualCaptureToast()
-                        }
-                        self.updateContent()
-                    }
-                ),
-                makeSkipCaptureRow(),
-                Row(
-                    text: "Mail Order / Telephone Order",
-                    accessory: .switchToggle(
-                        value: self.moto,
-                        { [unowned self] _ in
-                            if self.moto && self.skipCvc {
-                                self.skipCvc.toggle()  // turn skip CVC off it moto is turned off
-                            }
-                            self.moto.toggle()
-                            self.selectedPaymentMethodTypes.append(.card)
-                            self.updateContent()
-                        }
-                    )
-                ),
-                self.moto
-                    ? Row(
-                        text: "Skip CVV for MO/TO",
-                        accessory: .switchToggle(
-                            value: self.skipCvc,
-                            { [unowned self] _ in
-                                self.skipCvc.toggle()
-                                self.updateContent()
-                            }
-                        )
-                    ) : nil,
-                Row(
-                    text: "Use processPaymentIntent",
-                    accessory: .switchToggle(value: self.useProcessPaymentIntent) { [unowned self] _ in
-                        self.useProcessPaymentIntent.toggle()
-                        self.updateContent()
-                    }
-                ),
-            ].compactMap { $0 },  // removes skip CVV for MO/TO if moto isn't selected
-            footer: shouldShowTestCardPickerView ? Section.Extremity.autoLayoutView(TestCardPickerView()) : nil
+                )
+            )
+        }
+        #if SCP_INTERNAL_TEST_APP
+        let footerText = "Two editable sample products whose total matches the payment amount."
+        #else
+        let footerText = "Two sample products whose total matches the payment amount."
+        #endif
+        return Section(
+            header: "Line items",
+            rows: rows,
+            footer: .title(footerText)
         )
+    }
 
-        return paymentMethodSection
+    private func makeCreatePaymentIntentRows() -> [Row] {
+        guard !useExistingPaymentIntent else { return [] }
+
+        return [
+            makeCaptureMethodRow(),
+            Row(
+                text: "Enable Manual Preferred",
+                accessory: .switchToggle(value: self.manualPreferredEnabled) { [unowned self] _ in
+                    self.manualPreferredEnabled.toggle()
+                    self.updateContent()
+                }
+            ),
+            Row(
+                text: "Requested Routing Priority",
+                detailText: requestedPriority ?? "None",
+                selection: { [unowned self] in
+                    self.presentValuePicker(options: ["Domestic", "International", "None"]) { picked in
+                        self.requestedPriority = (picked == "None") ? nil : picked
+                        self.updateContent()
+                    }
+                },
+                accessory: .disclosureIndicator,
+                cellClass: Value1Cell.self
+            ),
+            Row(
+                text: "Request Extended Authorization",
+                accessory: .switchToggle(value: self.requestExtendedAuthorization) { [unowned self] _ in
+                    let wasManualCaptureRequired = self.requiresManualCapture
+                    self.requestExtendedAuthorization.toggle()
+                    if !wasManualCaptureRequired && self.requiresManualCapture {
+                        self.showManualCaptureToast()
+                    }
+                    self.updateContent()
+                }
+            ),
+            Row(
+                text: "Enable Installments",
+                accessory: .switchToggle(value: self.requestInstallments) { [unowned self] _ in
+                    self.requestInstallments.toggle()
+                    self.updateContent()
+                }
+            ),
+            Row(
+                text: "Enable FR Meal Voucher",
+                accessory: .switchToggle(value: self.frMealVoucherEnabled) { [unowned self] _ in
+                    self.frMealVoucherEnabled.toggle()
+                    self.updateContent()
+                }
+            ),
+            Row(
+                text: "Request Incremental Authorization Support",
+                accessory: .switchToggle(value: self.requestIncrementalAuthorizationSupport) {
+                    [unowned self] _ in
+                    let wasManualCaptureRequired = self.requiresManualCapture
+                    self.requestIncrementalAuthorizationSupport.toggle()
+                    if !wasManualCaptureRequired && self.requiresManualCapture {
+                        self.showManualCaptureToast()
+                    }
+                    self.updateContent()
+                }
+            ),
+        ]
     }
 
     private func makeCaptureMethodRow() -> Row {
@@ -1254,31 +1422,58 @@ class StartPaymentViewController: TableViewController, CancelingViewController {
         return returnUrlSection
     }
 
+    private func makePaymentIntentSourceSection() -> Section {
+        Section(
+            header: "PAYMENTINTENT",
+            rows: [
+                Row(
+                    text: "Use existing PaymentIntent",
+                    accessory: .switchToggle(value: useExistingPaymentIntent) { [unowned self] _ in
+                        self.useExistingPaymentIntent.toggle()
+                        self.updateContent()
+                    }
+                )
+            ],
+            footer: "Provide a client secret to retrieve an existing PaymentIntent. Creation settings are ignored."
+        )
+    }
+
     private func updateContent() {
 
+        self.startSection?.header = Section.Extremity.title(
+            useExistingPaymentIntent ? "Existing PaymentIntent" : amountView.amountString
+        )
         var sections: [Section?] = [
-            self.makeAmountSection(),
-            self.makeCurrencySection(),
+            self.makePaymentIntentSourceSection(),
+            useExistingPaymentIntent
+                ? Section(
+                    header: "CLIENT SECRET",
+                    rows: [],
+                    footer: Section.Extremity.autoLayoutView(paymentIntentClientSecretView)
+                ) : nil,
+            useExistingPaymentIntent ? nil : self.makeAmountSection(),
+            useExistingPaymentIntent ? nil : self.makeCurrencySection(),
             self.makeTippingSection(),
             self.makeDonationSection(),
             self.makeTransactionSection(),
             self.makeSimulatedTipAmountSection(),
-            self.makePaymentMethodTypesSection(),
+            useExistingPaymentIntent ? nil : self.makePaymentMethodTypesSection(),
             self.makePaymentMethodSection(),
-            self.makeRequestPartialAuthorizationSection(),
-            self.makeRequestMulticaptureSection(),
-            self.makeRequestReauthorizationSection(),
+            useExistingPaymentIntent ? nil : self.makeLineItemsSection(),
+            useExistingPaymentIntent ? nil : self.makeRequestPartialAuthorizationSection(),
+            useExistingPaymentIntent ? nil : self.makeRequestMulticaptureSection(),
+            useExistingPaymentIntent ? nil : self.makeRequestReauthorizationSection(),
             self.makeRequestDccSection(),
             self.makeSurchargeNoticeSection(),
             self.makeAmountSurchargeSection(),
             self.makeSurchargeConsentSection(),
             self.makeUpdatePaymentIntentSection(),
-            self.makeDestinationPaymentSection(),
-            self.makeApplicationFeeAmountSection(),
-            self.makeOfflineTransactionLimitSection(),
-            self.makeOfflineStoredTransactionLimitSection(),
-            self.makeOfflineBehaviorSection(),
-            self.makeSetupFutureUsageSection(),
+            useExistingPaymentIntent ? nil : self.makeDestinationPaymentSection(),
+            useExistingPaymentIntent ? nil : self.makeApplicationFeeAmountSection(),
+            useExistingPaymentIntent ? nil : self.makeOfflineTransactionLimitSection(),
+            useExistingPaymentIntent ? nil : self.makeOfflineStoredTransactionLimitSection(),
+            useExistingPaymentIntent ? nil : self.makeOfflineBehaviorSection(),
+            useExistingPaymentIntent ? nil : self.makeSetupFutureUsageSection(),
             self.makeReturnUrlSection(),
         ]
 

@@ -22,14 +22,14 @@ NS_ASSUME_NONNULL_BEGIN
  */
 typedef NS_ENUM(NSUInteger, SCPAadeMode) {
     /**
-     Standard mode: the mark was produced by the live e-invoicing provider and will be
+     Standard mode: the signature was produced by the live e-invoicing provider and will be
      validated against the provider's public signature.
      */
     SCPAadeModeStandard,
 
     /**
-     Autonomous mode: the mark was produced locally by the POS during an e-invoicing system
-     outage. No validation of the mark is required.
+     Autonomous mode: the signature was produced locally by the POS during an e-invoicing system
+     outage. No validation of the signature is required.
      */
     SCPAadeModeAutonomous,
 } NS_SWIFT_NAME(AadeMode);
@@ -59,7 +59,7 @@ typedef NS_ENUM(NSUInteger, SCPAadeUnboundPosReason) {
 
  Greek Governor's Decision A.1155/2023 mandates that all Greek POS systems integrate with an
  AADE-certified e-invoicing provider. At the time of payment, the merchant's e-invoicing provider
- generates a cryptographic signature (MARK) over the transaction data which must be attached to
+ generates a cryptographic signature over the transaction data which must be attached to
  the PaymentIntent.
 
  Use `SCPAadeDataBuilder` to create an instance.
@@ -68,21 +68,35 @@ NS_SWIFT_NAME(AadeData)
 @interface SCPAadeData : NSObject <NSCopying>
 
 /**
- The cryptographic signature (MARK) produced by the merchant's e-invoicing
+ The cryptographic signature produced by the merchant's e-invoicing
  provider. Only present in `SCPAadeModeStandard` mode.
  */
-@property (nonatomic, nullable, readonly) NSString *mark;
+@property (nonatomic, nullable, readonly) NSString *providerSignature;
 
 /**
- The data payload that was signed to produce the `mark`. Only present in `SCPAadeModeStandard` mode.
+ The data payload that was signed to produce the `providerSignature`. Only present in `SCPAadeModeStandard` mode.
  */
-@property (nonatomic, nullable, readonly) NSString *markData;
+@property (nonatomic, nullable, readonly) NSString *providerSignatureData;
 
 /**
- The ID of the AADE-certified e-invoicing provider that produced the `mark`.
+ The ID of the AADE-certified e-invoicing provider that produced the `providerSignature`.
  Only present in `SCPAadeModeStandard` mode.
  */
 @property (nonatomic, nullable, readonly) NSNumber *providerId;
+
+/**
+ The cryptographic signature produced by the merchant's e-invoicing provider.
+ @deprecated Use `providerSignature`.
+ */
+@property (nonatomic, nullable, readonly) NSString *mark
+    DEPRECATED_MSG_ATTRIBUTE("Use providerSignature instead.");
+
+/**
+ The data payload that was signed to produce the signature.
+ @deprecated Use `providerSignatureData`.
+ */
+@property (nonatomic, nullable, readonly) NSString *markData
+    DEPRECATED_MSG_ATTRIBUTE("Use providerSignatureData instead.");
 
 /**
  The mode of the AADE e-invoicing integration.
@@ -116,19 +130,32 @@ NS_SWIFT_NAME(AadeDataBuilder)
 /**
  Initialize a builder for `SCPAadeModeStandard` mode.
 
- @param mark The cryptographic signature produced by the e-invoicing provider.
- @param markData The data payload that was signed to produce the mark.
+ @param providerSignature The cryptographic signature produced by the e-invoicing provider.
+ @param providerSignatureData The data payload that was signed to produce the provider signature.
  @param providerId The ID of the AADE-certified e-invoicing provider.
+ */
+- (instancetype)initWithProviderSignature:(NSString *)providerSignature
+                    providerSignatureData:(NSString *)providerSignatureData
+                               providerId:(NSInteger)providerId NS_DESIGNATED_INITIALIZER;
+
+/**
+ Initialize a builder for `SCPAadeModeStandard` mode.
+
+ @param mark The cryptographic signature produced by the e-invoicing provider.
+ @param markData The data payload that was signed to produce the signature.
+ @param providerId The ID of the AADE-certified e-invoicing provider.
+ @deprecated Use `initWithProviderSignature:providerSignatureData:providerId:`.
  */
 - (instancetype)initWithMark:(NSString *)mark
                     markData:(NSString *)markData
-                  providerId:(NSInteger)providerId NS_DESIGNATED_INITIALIZER;
+                  providerId:(NSInteger)providerId
+    DEPRECATED_MSG_ATTRIBUTE("Use initWithProviderSignature:providerSignatureData:providerId: instead.");
 
 /**
  Initialize a builder for `SCPAadeModeAutonomous` mode.
 
  Use this initializer when the POS cannot reach the e-invoicing provider
- and must generate a local mark for later reconciliation with AADE.
+ and must generate a local signature for later reconciliation with AADE.
 
  @param unboundPosReason The reason the POS is operating in autonomous mode.
  */
@@ -140,12 +167,12 @@ NS_SWIFT_NAME(AadeDataBuilder)
 - (nullable SCPAadeData *)build:(NSError **)error;
 
 /**
- Use `initWithMark:markData:providerId:` or `initWithUnboundPosReason:`.
+ Use `initWithProviderSignature:providerSignatureData:providerId:` or `initWithUnboundPosReason:`.
  */
 - (instancetype)init NS_UNAVAILABLE;
 
 /**
- Use `initWithMark:markData:providerId:` or `initWithUnboundPosReason:`.
+ Use `initWithProviderSignature:providerSignatureData:providerId:` or `initWithUnboundPosReason:`.
  */
 + (instancetype)new NS_UNAVAILABLE;
 

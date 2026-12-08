@@ -12,8 +12,11 @@
 #import <StripeTerminal/SCPAadeData.h>
 #import <StripeTerminal/SCPAddress.h>
 #import <StripeTerminal/SCPAffirmDetails.h>
+#import <StripeTerminal/SCPAlipayPlusDetails.h>
 #import <StripeTerminal/SCPAllowRedisplay.h>
 #import <StripeTerminal/SCPAmountDetails.h>
+#import <StripeTerminal/SCPAmountDetailsError.h>
+#import <StripeTerminal/SCPAmountDetailsParameters.h>
 #import <StripeTerminal/SCPApiError.h>
 #import <StripeTerminal/SCPBatteryStatus.h>
 #import <StripeTerminal/SCPBlocks.h>
@@ -27,6 +30,7 @@
 #import <StripeTerminal/SCPCardDetails.h>
 #import <StripeTerminal/SCPCardPresentDetails.h>
 #import <StripeTerminal/SCPCardPresentParameters.h>
+#import <StripeTerminal/SCPCardholderMessage.h>
 #import <StripeTerminal/SCPCart.h>
 #import <StripeTerminal/SCPCharge.h>
 #import <StripeTerminal/SCPCollectDataConfiguration.h>
@@ -46,6 +50,7 @@
 #import <StripeTerminal/SCPConnectionTokenProvider.h>
 #import <StripeTerminal/SCPCreateConfiguration.h>
 #import <StripeTerminal/SCPCustomerCancellation.h>
+#import <StripeTerminal/SCPDeclinedLineItems.h>
 #import <StripeTerminal/SCPDeprecations.h>
 #import <StripeTerminal/SCPDeviceType.h>
 #import <StripeTerminal/SCPDisconnectReason.h>
@@ -59,6 +64,8 @@
 #import <StripeTerminal/SCPEmailResult.h>
 #import <StripeTerminal/SCPErrors.h>
 #import <StripeTerminal/SCPExternalUsbChannel.h>
+#import <StripeTerminal/SCPFleetData.h>
+#import <StripeTerminal/SCPFleetDataParameters.h>
 #import <StripeTerminal/SCPGeneratedFrom.h>
 #import <StripeTerminal/SCPInput.h>
 #import <StripeTerminal/SCPInstallmentsParameters.h>
@@ -67,6 +74,8 @@
 #import <StripeTerminal/SCPInternetEasyConnectConfiguration.h>
 #import <StripeTerminal/SCPInternetReaderDelegate.h>
 #import <StripeTerminal/SCPKlarnaDetails.h>
+#import <StripeTerminal/SCPLineItem.h>
+#import <StripeTerminal/SCPLineItemParameters.h>
 #import <StripeTerminal/SCPListLocationsParameters.h>
 #import <StripeTerminal/SCPLocaleConfig.h>
 #import <StripeTerminal/SCPLocalizationResult.h>
@@ -88,7 +97,15 @@
 #import <StripeTerminal/SCPOfflineDetails.h>
 #import <StripeTerminal/SCPOfflineStatus.h>
 #import <StripeTerminal/SCPOfflineStatusDetails.h>
+#import <StripeTerminal/SCPPaymentDetails.h>
+#import <StripeTerminal/SCPPaymentDetailsParameters.h>
 #import <StripeTerminal/SCPPaymentIntent.h>
+#import <StripeTerminal/SCPPaymentIntentHookInputTax.h>
+#import <StripeTerminal/SCPPaymentIntentHookInputTaxParameters.h>
+#import <StripeTerminal/SCPPaymentIntentHookInputs.h>
+#import <StripeTerminal/SCPPaymentIntentHookInputsParameters.h>
+#import <StripeTerminal/SCPPaymentIntentHooks.h>
+#import <StripeTerminal/SCPPaymentIntentHooksParameters.h>
 #import <StripeTerminal/SCPPaymentIntentParameters.h>
 #import <StripeTerminal/SCPPaymentInteraction.h>
 #import <StripeTerminal/SCPPaymentMethod.h>

@@ -791,6 +791,9 @@ typedef NS_ERROR_ENUM(SCPErrorDomain, SCPError){
      */
     SCPErrorDeclinedByReader = 6500,
 
+    /** The presented Fleet card prohibits one or more line items in the PaymentIntent. */
+    SCPErrorFleetPurchaseRestrictionViolated = 6501,
+
     /**
      The card is not supported by the current reader’s configuration.
      */
